@@ -1,0 +1,4 @@
+module MoonCore {
+    header "moon_core.h"
+    export *
+}

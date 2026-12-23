@@ -1,0 +1,31 @@
+//! Prints values for a comparison with another astronomy library. Reads lines of
+//! "state T LAT LON", "events START END LAT LON" or "phase T QUARTER" or "planets T".
+use std::io::BufRead;
+
+fn main() {
+    for line in std::io::stdin().lock().lines() {
+        let line = line.unwrap();
+        let mut parts = line.split_whitespace();
+        let kind = parts.next().unwrap();
+        let n: Vec<f64> = parts.map(|p| p.parse().unwrap()).collect();
+        match kind {
+            "state" => {
+                let s = moon_core::state(n[0], n[1], n[2]);
+                println!(
+                    "{} {} {} {} {} {} {}",
+                    s.elongation, s.illumination, s.distance_km, s.altitude, s.azimuth,
+                    s.bright_limb_angle, s.north_angle
+                );
+            }
+            "events" => {
+                let e = moon_core::events(n[0], n[1], n[2], n[3]);
+                println!("{} {} {}", e.rise, e.set, e.transit);
+            }
+            "planets" => {
+                let s = moon_core::solar_system(n[0]);
+                println!("{} {}", s.planets.map(|p| p.to_string()).join(" "), s.moon);
+            }
+            _ => println!("{}", moon_core::next_phase(n[0], n[1] as i32)),
+        }
+    }
+}

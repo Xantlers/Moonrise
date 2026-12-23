@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Moon right now</title>
+<meta name="claude:search" content="A live Moon page. It shows the current phase as the Moon looks from your location or a chosen city, how much is lit, the next moonrise and moonset, its path across the sky, distance and age ticking each second, the dates of the next main phases, and a ring map of where the planets are now, Pluto included. Black starry night look in greyscale with a photo of the Moon. Also: moon phase tracker, lunar calendar, moonrise times.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--moon:#f0f0f0;--faint:#a8a8a8}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+body{margin:0;min-height:100vh;color:var(--moon);font:17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+/* The black edge keeps stars from touching letters. */
+h1,h2,p,span,b,i{text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000,0 0 5px #000}
+main{max-width:1000px;margin:auto;padding:16px max(5vw,20px) 48px;display:grid;gap:36px}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.05;margin:20px 0 8px;font-weight:650}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+p{margin:0}.f{color:var(--faint)}.s{font-size:14px}
+#hero{text-align:center}#here{font-weight:600;line-height:44px}[hidden]{display:none!important}
+#disc{display:block;width:min(74vw,320px);margin:16px auto 0;overflow:visible}
+select{font:600 17px/1 inherit;font-family:inherit;color:var(--moon);background:#222;border:0;border-radius:22px;height:44px;padding:0 16px;max-width:100%}
+select option{color:#000;background:#fff}
+select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+.two b{display:block;font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.two .t{font-size:30px}.two i{font-style:normal;color:var(--faint)}
+#solar{display:block;width:100%;aspect-ratio:1}#solar text{font-size:13px;paint-order:stroke;stroke:#000;stroke-width:4px;stroke-linejoin:round}
+#path{display:block;width:100%;height:140px}
+.ax{display:flex;justify-content:space-between}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex:none}li span:last-child{margin-left:auto;text-align:right}
+#rest{display:grid;gap:36px;align-content:center}
+@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:start;padding-top:40px}#disc{width:min(100%,400px)}}
+</style></head><body><svg id="stars" aria-hidden="true" fill="#fff"></svg><main>
+<section id="hero">
+<p id="here" hidden>Your location</p><select id="city" aria-label="City"></select>
+<svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
+<circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g></svg>
+<h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p>
+</section>
+<div id="rest">
+<section id="rs" class="two"></section>
+<section><h2>Across the sky today</h2><svg id="path" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><p class="f s">The line across the middle is the horizon.</p></section>
+<section id="nums" class="two"></section>
+<section><h2>Coming up</h2><ul id="next"></ul></section>
+<section id="sys"><h2>The solar system now</h2><svg id="solar" role="img" aria-label="Map of the Sun, the nine planets including Pluto, and the Moon beside Earth"></svg><p class="f s">Looking down from above the Sun's north pole. Directions are real. Sizes and gaps between rings are not to scale.</p></section>
+<p class="f s" id="credit">Times are for a flat horizon and use the clock of the place shown. Moon image by <a style="color:inherit" href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, based on NASA data, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped and recoloured.</p>
+</div></main>
+<script>
+{
+// The Moon maths is the same Rust engine that the iPhone app uses, compiled to WebAssembly.
+const WASM = "@@WASM@@";
+const ZONES = @@ZONES@@;
+const NAMES = ["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+const COMPASS = ["north","northeast","east","southeast","south","southwest","west","northwest"];
+const $ = id => document.getElementById(id);
+const compass = d => COMPASS[Math.round(d / 45) % 8];
+let rust, out, place;
+
+const state = t => { rust.moon_state(t, place.lat, place.lon, out);
+  const v = new Float64Array(rust.memory.buffer, out, 10);
+  return {elong:v[0], lit:v[1], age:v[2], km:v[3], alt:v[4], az:v[5], up:v[6] > 0, limb:v[7], north:v[8], name:NAMES[v[9]]}; };
+const events = (a, b) => { rust.moon_events(a, b, place.lat, place.lon, out);
+  const v = new Float64Array(rust.memory.buffer, out, 3);
+  return [{t:v[0], rise:true}, {t:v[1], rise:false}].filter(e => !isNaN(e.t)).sort((x, y) => x.t - y.t); };
+
+const fmt = (t, o) => new Date(t * 1000).toLocaleString([], {timeZone: place.zone, ...o});
+const clock = t => fmt(t, {hour:"numeric", minute:"2-digit"});
+const day = t => fmt(t, {weekday:"short", month:"short", day:"numeric"});
+const dayWord = (t, now) => day(t) === day(now) ? "today" : day(t) === day(now + 86400) ? "tomorrow" : day(t);
+
+// Midnight in the chosen city, found by stepping back from now and correcting for clock changes.
+function midnight(now) {
+  const since = t => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone:place.zone, hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"}).formatToParts(new Date(t * 1000)).map(x => [x.type, +x.value])); return p.hour * 3600 + p.minute * 60 + p.second; };
+  let t = Math.floor(now) - since(now); const off = since(t);
+  if (off) t += off > 43200 ? 86400 - off : -off;
+  return t;
+}
+function litPath(k, angle, r) {
+  const a = -(angle + 90) * Math.PI / 180, inner = 1 - 2 * k, pts = [];
+  for (let i = 0; i <= 48; i++) { const b = i / 48 * Math.PI - Math.PI / 2; pts.push([Math.cos(b) * r, Math.sin(b) * r]); }
+  for (let i = 0; i <= 48; i++) { const b = Math.PI / 2 - i / 48 * Math.PI; pts.push([Math.cos(b) * r * inner, Math.sin(b) * r]); }
+  return "M" + pts.map(([x, y]) => (x * Math.cos(a) - y * Math.sin(a)).toFixed(2) + " " + (x * Math.sin(a) + y * Math.cos(a)).toFixed(2)).join("L") + "Z";
+}
+function drawPath(now) {
+  const svg = $("path"), W = svg.clientWidth, H = 140, a = midnight(now), y = h => H / 2 - h / 90 * (H / 2 - 6);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const d = "M" + Array.from({length:73}, (_, i) => (i / 72 * W).toFixed(1) + " " + y(state(a + i * 1200).alt).toFixed(1)).join("L");
+  svg.innerHTML = `<clipPath id="up"><path d="M0 0H${W}V${H / 2}H0Z"/></clipPath><g fill="none" stroke="#f0f0f0" stroke-width="3" stroke-linejoin="round"><path d="${d}" opacity=".25"/><path d="${d}" clip-path="url(#up)"/></g><path d="M0 ${H / 2}H${W}" stroke="#a8a8a8" opacity=".6"/><circle r="8.5" fill="#fff" stroke="#000" stroke-width="3" cx="${(now - a) / 86400 * W}" cy="${y(state(now).alt)}"/>`;
+}
+// A few fixed stars. The same starting number puts them in the same places every time.
+function drawStars() {
+  const W = innerWidth, H = innerHeight; let seed = 20, s = "";
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed >>> 8) / 2 ** 24; };
+  for (let i = Math.max(5, Math.floor(W * H / 18000)); i > 0; i--)
+    s += `<circle cx="${random() * W}" cy="${random() * H}" r="${.5 + random() * .7}" opacity="${.35 + random() * .6}"/>`;
+  $("stars").innerHTML = s;
+}
+drawStars(); addEventListener("resize", drawStars);
+// Name, dot size and shade of grey.
+const PLANETS = [["Mercury",2.5,.62],["Venus",4,.9],["Earth",4,1],["Mars",3,.6],["Jupiter",7,.8],["Saturn",5.5,.75],["Uranus",4.5,.7],["Neptune",4.5,.55],["Pluto",2.5,.85]];
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+function drawSolar(now) {
+  const svg = $("solar"), W = svg.clientWidth, c = W / 2, outer = c - 10;
+  rust.solar_system_now(now, out);
+  const angles = [...new Float64Array(rust.memory.buffer, out, 10)], grey = s => { const v = Math.round(s * 255); return `rgb(${v},${v},${v})`; };
+  const at = (x, y, angle, d) => { const a = angle * Math.PI / 180; return {x: x + Math.cos(a) * d, y: y - Math.sin(a) * d}; };
+  const rings = PLANETS.map((_, i) => outer * (.16 + .84 * i / 8)), dots = rings.map((r, i) => at(c, c, angles[i], r)), moon = at(dots[2].x, dots[2].y, angles[9], 9);
+  let s = rings.map(r => `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#3d3d3d"/>`).join("") + `<circle cx="${c}" cy="${c}" r="7" fill="#fff"/>`;
+  dots.forEach(({x, y}, i) => { const [name, r, shade] = PLANETS[i];
+    s += `<circle cx="${x}" cy="${y}" r="${r + 2.5}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${grey(shade)}"/>`;
+    if (name === "Saturn") s += `<ellipse rx="10" ry="3" fill="none" stroke="#e6e6e6" stroke-width="1.2" transform="translate(${x} ${y}) rotate(-20)"/>`; });
+  s += `<circle cx="${moon.x}" cy="${moon.y}" r="1.5" fill="#ccc"/>`;
+  // Put each name on whichever side of its dot covers the least.
+  const taken = dots.map(({x, y}, i) => { const r = PLANETS[i][1] + 2; return {x: x - r, y: y - r, w: 2 * r, h: 2 * r}; });
+  taken.push({x: c - 9, y: c - 9, w: 18, h: 18}, {x: moon.x - 2, y: moon.y - 2, w: 4, h: 4});
+  const pen = document.createElement("canvas").getContext("2d");
+  dots.forEach(({x, y}, i) => { const [name, r] = PLANETS[i], earth = name === "Earth", h = 15, gap = r + (name === "Saturn" ? 8 : 4);
+    pen.font = `${earth ? 700 : 400} 13px ${getComputedStyle(document.body).fontFamily}`;
+    const w = pen.measureText(name).width, right = x + gap, left = x - gap - w, frame = {x: 0, y: 0, w: W, h: W};
+    const cost = b => taken.reduce((t, k) => t + overlap(k, b), 0) + 4 * (w * h - overlap(frame, b));
+    const best = [[right, y - h / 2], [left, y - h / 2], [x - w / 2, y - gap - h], [x - w / 2, y + gap], [right - 2, y - h], [right - 2, y], [left + 2, y - h], [left + 2, y]]
+      .map(([x, y]) => ({x, y, w, h})).reduce((a, b) => cost(b) < cost(a) ? b : a);
+    taken.push(best);
+    s += `<text x="${best.x}" y="${best.y + 12}" fill="${earth ? "#fff" : "#b8b8b8"}" font-weight="${earth ? 700 : 400}">${name}</text>`; });
+  svg.setAttribute("viewBox", `0 0 ${W} ${W}`); svg.innerHTML = s;
+}
+function slow() {
+  const now = Date.now() / 1000, m = state(now), pct = Math.round(m.lit * 100) + "% lit";
+  $("name").textContent = m.name; $("pct").textContent = pct;
+  $("where").textContent = !m.up ? "Below the horizon right now" : m.alt < 15 ? `Up now, low in the ${compass(m.az)}` : m.alt < 50 ? `Up now, in the ${compass(m.az)}` : m.alt < 75 ? `Up now, high in the ${compass(m.az)}` : "Up now, almost overhead";
+  $("disc").setAttribute("aria-label", m.name + ", " + pct);
+  $("litpath").setAttribute("d", litPath(m.lit, m.limb, 100));
+  document.querySelectorAll(".ph").forEach(e => e.setAttribute("transform", `rotate(${-m.north})`));
+  const ev = events(now, now + 172800);
+  $("rs").innerHTML = ev.length ? ev.map(e => `<div><i>${e.rise ? "↑ Rises" : "↓ Sets"}</i><b class="t">${clock(e.t)}</b><span class="f">${dayWord(e.t, now)}, in the ${compass(state(e.t).az)}</span></div>`).join("") : '<p class="f">The Moon doesn\'t rise or set here in the next two days.</p>';
+  $("next").innerHTML = [0, 1, 2, 3].map(q => ({q, t: rust.moon_next_phase(now, q)})).sort((x, y) => x.t - y.t).map(({q, t}) => {
+    const lit = [0, .5, 1, .5][q], angle = (q < 2) !== (place.lat < 0) ? -90 : 90;
+    return `<li><svg viewBox="-10 -10 20 20" aria-hidden="true" fill="#f0f0f0"><circle r="10" opacity=".2"/><path d="${litPath(lit, angle, 10)}"/></svg><span>${NAMES[q * 2]}</span><span class="f">${day(t)}, ${clock(t)}</span></li>`; }).join("");
+  drawPath(now); drawSolar(now);
+}
+const miles = /-(US|GB|LR|MM)$/.test(navigator.language);
+function live() {
+  const m = state(Date.now() / 1000), n = (v, d) => v.toLocaleString([], {minimumFractionDigits:d, maximumFractionDigits:d});
+  $("nums").innerHTML = [["Distance", miles ? n(m.km / 1.609344, 1) + " mi" : n(m.km, 1) + " km"], ["Age", n(m.age, 2) + " days"], ["Height", n(m.alt, 2) + "°"], ["Compass", n(m.az, 2) + "°"]].map(([k, v]) => `<div><span class="f s">${k}</span><b>${v}</b></div>`).join("");
+}
+function pick(zone) { const [lat, lon] = ZONES[zone]; place = {zone, lat, lon}; slow(); live(); }
+
+WebAssembly.instantiate(Uint8Array.from(atob(WASM), c => c.charCodeAt(0))).then(({instance}) => {
+  rust = instance.exports;
+  out = rust.memory.grow(1) * 65536;
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone; let saved;
+  try { saved = localStorage.getItem("city"); } catch {}
+  const label = z => z.split("/").pop().replace(/_/g, " ") + (z.split("/").length > 1 ? ", " + z.split("/")[0].replace("America", "Americas") : "");
+  $("city").innerHTML = Object.keys(ZONES).sort((a, b) => label(a).localeCompare(label(b))).map(z => `<option value="${z}">${label(z)}</option>`).join("");
+  const start = [saved, mine, "Europe/London"].find(z => ZONES[z]);
+  $("city").value = start;
+  $("city").addEventListener("change", e => { try { localStorage.setItem("city", e.target.value); } catch {} pick(e.target.value); });
+  pick(start);
+  // Where the browser allows it, use the real location and drop the list. claude.ai blocks it, so the list stays there.
+  navigator.geolocation?.getCurrentPosition(({coords}) => {
+    place = {zone: mine, lat: coords.latitude, lon: coords.longitude};
+    $("city").hidden = true; $("here").hidden = false; slow(); live();
+  }, () => {}, {maximumAge: 600000});
+  setInterval(live, 1000); setInterval(slow, 60000);
+  const resize = new ResizeObserver(() => { const now = Date.now() / 1000; drawPath(now); drawSolar(now); }); resize.observe($("path"));
+}).catch(e => { $("name").textContent = "This browser can't show the Moon"; $("pct").textContent = "It may be blocking WebAssembly. Try another browser."; console.error(e); });
+}
+</script></body></html>
