@@ -15,7 +15,14 @@ h1{font-size:clamp(32px,6vw,44px);line-height:1.05;margin:20px 0 8px;font-weight
 h2{font-size:20px;margin:0 0 10px;font-weight:600}
 p{margin:0}.f{color:var(--faint)}.s{font-size:14px}
 #hero{text-align:center}#here{font-weight:600;line-height:44px}[hidden]{display:none!important}
-#disc{display:block;width:min(74vw,320px);margin:16px auto 0;overflow:visible}
+#globe{position:relative;width:min(74vw,320px);margin:16px auto 0;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#globe:focus-visible{outline:3px solid #fff;outline-offset:6px}
+#disc{display:block;width:100%;overflow:visible}#hint{margin-top:10px}
+/* Places on the Moon stay hidden until the mouse is over it, or it has been tapped once. */
+#spots{opacity:0;transition:opacity .2s}#globe.open #spots{opacity:1}#globe.open{cursor:pointer}
+#spots g{fill:none;stroke:#fff;stroke-width:2;paint-order:stroke}#spots .edge{stroke:#000;stroke-width:4.5;stroke-opacity:.75}#spots .on{fill:#fff}
+#tag{position:absolute;z-index:1;width:max-content;max-width:min(260px,80vw);padding:7px 12px;border:1px solid #6b6b6b;border-radius:12px;background:#000000e6;font-weight:600;font-size:16px;line-height:1.25;pointer-events:none}
+#tag small{display:block;font-weight:400;font-size:14px;color:#c4c4c4}
 select{font:600 17px/1 inherit;font-family:inherit;color:var(--moon);background:#222;border:0;border-radius:22px;height:44px;padding:0 16px;max-width:100%}
 select option{color:#000;background:#fff}
 select:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -43,7 +50,7 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 .pick button:hover{background:#333}.pick button:focus-visible,#close h1:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #close h1:focus{outline:0}.sym{font-family:"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans",sans-serif;font-weight:400}
 #good li{display:list-item;list-style:disc;margin-left:20px;padding:5px 0}
-@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:start;padding-top:40px}#disc{width:min(100%,400px)}}
+@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:start;padding-top:40px}#globe{width:min(100%,400px)}}
 /* Sarah's teeth signature. The blend mode inverts whatever is behind it. */
 .teeth{display:block;width:128px;fill:#fff;mix-blend-mode:difference;margin:0 auto 32px}
 </style></head><body><svg id="stars" aria-hidden="true" fill="#fff"></svg><main>
@@ -51,9 +58,9 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 <p id="here" hidden>Your location</p><select id="city" aria-label="City"></select>
 <div id="tabs" role="tablist" aria-label="Picture"><button id="tab-moon" role="tab" aria-selected="true" aria-controls="view-moon">Moon</button><button id="tab-solar" role="tab" aria-selected="false" aria-controls="view-solar" tabindex="-1">Solar system</button></div>
 <div id="view-moon" role="tabpanel" aria-labelledby="tab-moon">
-<svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
-<circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g></svg>
-<h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p>
+<div id="globe" tabindex="0" role="group" aria-label="The Moon. Use the arrow keys to step through its places."><svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
+<circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g><g id="spots" aria-hidden="true"></g></svg><p id="tag" role="status" hidden></p></div>
+<h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p><p id="hint" class="f s"></p>
 </div>
 <div id="view-solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
 <div id="map">
@@ -202,6 +209,77 @@ function drawSolar(now) {
   svg.setAttribute("viewBox", `0 0 ${W} ${W}`); svg.innerHTML = s;
 }
 
+// Places on the Moon: name, kind, latitude, longitude (east is positive) and width in km.
+// For a landing site the last value is when people landed.
+const SPOTS = [
+  ["Sea of Tranquility", "sea", 8.35, 30.83, 876], ["Sea of Serenity", "sea", 27.29, 18.36, 674],
+  ["Sea of Rains", "sea", 34.72, -14.91, 1146], ["Sea of Crises", "sea", 16.18, 59.10, 556],
+  ["Sea of Fertility", "sea", -7.83, 53.67, 840], ["Sea of Nectar", "sea", -15.19, 34.60, 340],
+  ["Sea of Clouds", "sea", -20.59, -17.29, 715], ["Sea of Moisture", "sea", -24.48, -38.57, 420],
+  ["Sea of Cold", "sea", 57.59, -0.01, 1446], ["Ocean of Storms", "sea", 20.67, -56.68, 2592],
+  ["Tycho", "crater", -43.30, -11.22, 85], ["Copernicus", "crater", 9.62, -20.08, 96],
+  ["Kepler", "crater", 8.12, -38.01, 30], ["Aristarchus", "crater", 23.73, -47.49, 40],
+  ["Plato", "crater", 51.62, -9.38, 101], ["Clavius", "crater", -58.62, -14.73, 231],
+  ["Langrenus", "crater", -8.86, 61.04, 132],
+  ["Apollo 11 landing site", "landing", 0.674, 23.473, "July 1969"],
+  ["Apollo 12 landing site", "landing", -3.013, -23.422, "November 1969"],
+  ["Apollo 14 landing site", "landing", -3.646, -17.472, "February 1971"],
+  ["Apollo 15 landing site", "landing", 26.132, 3.633, "July 1971"],
+  ["Apollo 16 landing site", "landing", -8.973, 15.501, "April 1972"],
+  ["Apollo 17 landing site", "landing", 20.191, 30.772, "December 1972"]];
+let spots = [], spot = null;
+// Where each place sits on the disc now, which turns as the Moon crosses the sky.
+function placeSpots(north) {
+  const rad = Math.PI / 180, turn = -north * rad;
+  spots = SPOTS.map(([, , lat, lon]) => { const x = Math.cos(lat * rad) * Math.sin(lon * rad) * 100, y = -Math.sin(lat * rad) * 100;
+    return {x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn)}; });
+  drawSpots();
+}
+function drawSpots() {
+  const k = 200 / ($("globe").clientWidth || 320); // One screen pixel in the drawing's units.
+  // Landing sites are diamonds and everything else is a ring.
+  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
+    return `<g transform="translate(${spots[i].x.toFixed(2)} ${spots[i].y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
+  const tag = $("tag"); tag.hidden = spot === null;
+  if (spot === null) return;
+  const [name, kind, , , size] = SPOTS[spot], wide = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles" : " km") + " wide";
+  tag.innerHTML = `${name}<small>${kind === "landing" ? "People landed in " + size : kind === "sea" ? "Lava plain, " + wide : "Crater, " + wide}</small>`;
+  // Beside the mark, on the side with more room, and never off the screen.
+  const globe = $("globe").getBoundingClientRect(), x = (spots[spot].x + 100) / k, y = (spots[spot].y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
+  tag.style.left = Math.max(8 - globe.left, Math.min(x - w / 2, document.documentElement.clientWidth - 8 - w - globe.left)) + "px";
+  tag.style.top = (y > h + 16 ? y - h - 13 : y + 13) + "px";
+}
+// The place under the pointer: the nearest mark if one is close, or else the sea it is over.
+function spotAt(e, reach) {
+  const globe = $("globe").getBoundingClientRect(), k = 200 / globe.width, x = (e.clientX - globe.left) * k - 100, y = (e.clientY - globe.top) * k - 100;
+  const depth = (x, y) => Math.sqrt(Math.max(0, 1e4 - x * x - y * y));
+  let best = null, least = reach * k;
+  spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < least) { least = d; best = i; } });
+  if (best !== null || x * x + y * y > 1e4) return best;
+  least = 1;
+  spots.forEach((s, i) => { if (SPOTS[i][1] !== "sea") return;
+    const away = Math.acos(Math.min(1, (s.x * x + s.y * y + depth(s.x, s.y) * depth(x, y)) / 1e4)) * 1737.4, part = away / Math.min(SPOTS[i][4] * .42, 420);
+    if (part < least) { least = part; best = i; } });
+  return best;
+}
+function pickSpot(i) { if (i !== spot) { spot = i; drawSpots(); } }
+function openSpots(on) { $("globe").classList.toggle("open", on); if (!on) pickSpot(null); }
+$("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const g = $("globe").getBoundingClientRect(), r = g.width / 2;
+  const over = Math.hypot(e.clientX - g.left - r, e.clientY - g.top - r) <= r; openSpots(over); if (over) pickSpot(spotAt(e, 16)); });
+$("globe").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") openSpots(false); });
+// The first tap shows the marks. After that, a tap names a place, and a tap on nothing hides them.
+let finger = false;
+addEventListener("pointerdown", e => { finger = e.pointerType !== "mouse"; }, true);
+addEventListener("click", e => { if (!finger) return; const open = $("globe").classList.contains("open");
+  if (!$("globe").contains(e.target)) { if (open) openSpots(false); return; }
+  if (!open) return openSpots(true);
+  const found = spotAt(e, 26); if (found === null || found === spot) { if (spot === null) openSpots(false); else pickSpot(null); } else pickSpot(found); });
+$("globe").addEventListener("keydown", e => { const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+  if (step) { e.preventDefault(); openSpots(true); pickSpot(spot === null ? (step > 0 ? 0 : SPOTS.length - 1) : (spot + step + SPOTS.length) % SPOTS.length); }
+  if (e.key === "Escape") openSpots(false); });
+$("globe").addEventListener("blur", () => openSpots(false));
+$("hint").textContent = matchMedia("(hover:hover)").matches ? "Point at the Moon to explore it" : "Tap the Moon to explore it";
+
 // What each close-up says. Numbers are from NASA's planetary fact sheets.
 const heat = (c, f) => miles ? f + "°F" : c + "°C";
 const FACTS = [
@@ -294,6 +372,7 @@ function slow() {
   $("disc").setAttribute("aria-label", m.name + ", " + pct);
   $("litpath").setAttribute("d", litPath(m.lit, m.limb, 100));
   document.querySelectorAll(".ph").forEach(e => e.setAttribute("transform", `rotate(${-m.north})`));
+  placeSpots(m.north);
   $("rs").innerHTML = riseSet(now, rust.moon_events, t => state(t).az, "The Moon");
   $("next").innerHTML = [0, 1, 2, 3].map(q => ({q, t: rust.moon_next_phase(now, q)})).sort((x, y) => x.t - y.t).map(({q, t}) => {
     const lit = [0, .5, 1, .5][q], angle = (q < 2) !== (place.lat < 0) ? -90 : 90;
