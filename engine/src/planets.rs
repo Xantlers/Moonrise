@@ -3,6 +3,12 @@
 
 use crate::{delta_t, norm, sky, DAY};
 
+/// Average distance from the Sun, in units of the Earth's. It barely changes.
+const SIZES: [f64; 9] = [
+    0.38709927, 0.72333566, 1.00000261, 1.52371034, 5.20288700, 9.53667594, 19.18916464,
+    30.06992276, 39.48211675,
+];
+
 /// Eccentricity, inclination, mean longitude, longitude of perihelion and longitude
 /// of the ascending node, each followed by its change per century.
 const ELEMENTS: [[f64; 10]; 9] = [
@@ -35,41 +41,52 @@ const ELEMENTS: [[f64; 10]; 9] = [
      224.06891629, -0.04062942, 110.30393684, -0.01183482],
 ];
 
-/// Directions in degrees, anticlockwise when looking down from the north.
+/// How many points `orbit` returns.
+pub const ORBIT_POINTS: usize = 120;
+
+/// A place seen from above the Sun's north pole.
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
-pub struct SolarSystem {
-    /// Seen from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus,
-    /// Neptune, Pluto.
-    pub planets: [f64; 9],
-    /// The Moon, seen from the Earth.
-    pub moon: f64,
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OrbitPoint {
+    /// Direction from the Sun in degrees, anticlockwise.
+    pub angle: f64,
+    /// Distance from the Sun, where 1 is the Earth's average distance.
+    pub distance: f64,
 }
 
-pub fn solar_system(unix: f64) -> SolarSystem {
+/// A planet's whole path. The first point is where the planet is now, and the rest go
+/// back the way it came. 0 is Mercury and 8 is Pluto.
+pub fn orbit(unix: f64, planet: usize) -> [OrbitPoint; ORBIT_POINTS] {
     let t = ((unix + delta_t(unix)) / DAY + 2_440_587.5 - 2_451_545.0) / 36_525.0;
-    let planets = ELEMENTS.map(|e| longitude(e, t));
-    // The Sun is directly opposite the direction from the Sun to the Earth.
-    let moon = norm(planets[2] + 180.0 + sky(unix).elongation);
-    SolarSystem { planets, moon }
-}
-
-fn longitude(e: [f64; 10], t: f64) -> f64 {
+    let e = ELEMENTS[planet];
     let at = |i: usize| e[i] + e[i + 1] * t;
     let (ecc, incl) = (at(0), at(2).to_radians());
     let (mean, perihelion, node) = (at(4), at(6), at(8));
 
     // Kepler's equation, by Newton's method.
     let mean_anomaly = norm(mean - perihelion).to_radians();
-    let mut anomaly = mean_anomaly + ecc * mean_anomaly.sin();
+    let mut now = mean_anomaly + ecc * mean_anomaly.sin();
     for _ in 0..8 {
-        anomaly -= (anomaly - ecc * anomaly.sin() - mean_anomaly) / (1.0 - ecc * anomaly.cos());
+        now -= (now - ecc * now.sin() - mean_anomaly) / (1.0 - ecc * now.cos());
     }
-    let true_anomaly =
-        ((1.0 - ecc * ecc).sqrt() * anomaly.sin()).atan2(anomaly.cos() - ecc);
 
-    // From the tilted orbit to the plane of the Earth's orbit.
-    let from_node = true_anomaly + (perihelion - node).to_radians();
-    let along = (from_node.sin() * incl.cos()).atan2(from_node.cos());
-    norm(along.to_degrees() + node)
+    std::array::from_fn(|i| {
+        let anomaly = now - std::f64::consts::TAU * i as f64 / ORBIT_POINTS as f64;
+        let radius = SIZES[planet] * (1.0 - ecc * anomaly.cos());
+        let true_anomaly =
+            ((1.0 - ecc * ecc).sqrt() * anomaly.sin()).atan2(anomaly.cos() - ecc);
+        // From the tilted orbit to the plane of the Earth's orbit.
+        let from_node = true_anomaly + (perihelion - node).to_radians();
+        let (across, along) = (from_node.sin() * incl.cos(), from_node.cos());
+        OrbitPoint {
+            angle: norm(across.atan2(along).to_degrees() + node),
+            distance: radius * (across * across + along * along).sqrt(),
+        }
+    })
+}
+
+/// Direction of the Moon seen from the Earth, on the same map.
+pub fn moon_direction(unix: f64) -> f64 {
+    // The Sun is directly opposite the direction from the Sun to the Earth.
+    norm(orbit(unix, 2)[0].angle + 180.0 + sky(unix).elongation)
 }

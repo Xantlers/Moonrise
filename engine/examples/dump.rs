@@ -27,8 +27,11 @@ fn main() {
                 println!("{} {} {}", e.rise, e.set, height);
             }
             "planets" => {
-                let s = moon_core::solar_system(n[0]);
-                println!("{} {}", s.planets.map(|p| p.to_string()).join(" "), s.moon);
+                for planet in 0..9 {
+                    let now = moon_core::orbit(n[0], planet)[0];
+                    print!("{} {} ", now.angle, now.distance);
+                }
+                println!("{}", moon_core::moon_direction(n[0]));
             }
             _ => println!("{}", moon_core::next_phase(n[0], n[1] as i32)),
         }

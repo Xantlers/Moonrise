@@ -8,7 +8,7 @@ mod planets;
 mod tables;
 
 pub use ffi::*;
-pub use planets::{solar_system, SolarSystem};
+pub use planets::{moon_direction, orbit, OrbitPoint, ORBIT_POINTS};
 
 const DAY: f64 = 86_400.0;
 /// Average time from one new moon to the next, in days.

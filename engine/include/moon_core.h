@@ -24,17 +24,21 @@ typedef struct {
     double transit;
 } MoonEvents;
 
-// Mercury to Pluto seen from the Sun, then the Moon seen from the Earth.
+// Seen from above the Sun's north pole.
 typedef struct {
-    double mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, pluto;
-    double moon;
-} SolarSystemState;
+    double angle;
+    double distance;
+} OrbitPoint;
+
+#define ORBIT_POINTS 120
 
 void moon_state(double unix_time, double lat, double lon, MoonState *out);
 void moon_events(double start, double end, double lat, double lon, MoonEvents *out);
 void sun_events(double start, double end, double lat, double lon, MoonEvents *out);
 double sun_altitude(double unix_time, double lat, double lon);
-void solar_system_now(double unix_time, SolarSystemState *out);
+// Planet 0 is Mercury and 8 is Pluto. Writes ORBIT_POINTS points, the first one for now.
+void planet_orbit(double unix_time, int32_t planet, OrbitPoint *out);
+double moon_direction(double unix_time);
 double moon_next_phase(double unix_time, int32_t quarter);
 
 #endif
