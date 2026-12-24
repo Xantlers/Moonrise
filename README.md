@@ -27,7 +27,7 @@ Run `cargo test` inside `engine` to test the calculations. The iPhone app uses a
 
 ## Credits
 
-- Moon image: [Solar System Scope](https://www.solarsystemscope.com/textures/), based on NASA data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped to a disc and recoloured.
+- Moon image: [Solar System Scope](https://www.solarsystemscope.com/textures/), based on NASA data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped to a disc and recoloured. `moon-close.webp` adds fine detail from the Moon map by [NASA's Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720).
 - Moon calculations follow Jean Meeus, *Astronomical Algorithms*, 2nd edition.
 - Planet positions use NASA JPL's approximate Keplerian elements, valid from 1800 to 2050.
 - Apollo landing sites are from NASA's [landing site coordinates](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html). Seas and craters use their official map positions.
