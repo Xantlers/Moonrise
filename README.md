@@ -1,6 +1,6 @@
 # Moonrise
 
-moon phase lite application.
+Moon phase lite application, live at https://tooth.horse/Moonrise/.
 
 A light web page that shows the Moon right now: its phase, the next moonrise and moonset, the paths of the Moon and Sun across the sky with sunrise and sunset, and a map of the planets on their real orbits, Pluto included. Point at the Moon, or tap it, to find its seas, big craters and Apollo landing sites. Pick a planet to see it up close, with its distance, facts and rise and set times. No ads and no tracking.
 
