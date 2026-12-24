@@ -1,4 +1,4 @@
-# Phase
+# Moonrise
 
 moon phase lite application.
 
