@@ -1,5 +1,6 @@
 //! Prints values for a comparison with another astronomy library. Reads lines of
-//! "state T LAT LON", "events START END LAT LON" or "sun START END LAT LON", "phase T QUARTER" or "planets T".
+//! "state T LAT LON", "events START END LAT LON" or "sun START END LAT LON", "phase T QUARTER",
+//! "planets T", "planet T PLANET LAT LON" or "planetevents START END PLANET LAT LON".
 use std::io::BufRead;
 
 fn main() {
@@ -32,6 +33,17 @@ fn main() {
                     print!("{} {} ", now.angle, now.distance);
                 }
                 println!("{}", moon_core::moon_direction(n[0]));
+            }
+            "planet" => {
+                let s = moon_core::planet_state(n[0], n[1] as usize, n[2], n[3]);
+                println!(
+                    "{} {} {} {} {}",
+                    s.altitude, s.azimuth, s.earth_distance_km, s.sun_distance_km, s.illumination
+                );
+            }
+            "planetevents" => {
+                let e = moon_core::planet_events(n[0], n[1], n[2] as usize, n[3], n[4]);
+                println!("{} {} {}", e.rise, e.set, e.transit);
             }
             _ => println!("{}", moon_core::next_phase(n[0], n[1] as i32)),
         }

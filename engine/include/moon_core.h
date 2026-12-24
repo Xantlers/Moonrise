@@ -30,6 +30,15 @@ typedef struct {
     double distance;
 } OrbitPoint;
 
+typedef struct {
+    double altitude;
+    double azimuth;
+    double is_up;
+    double earth_distance_km;
+    double sun_distance_km;
+    double illumination;
+} PlanetState;
+
 #define ORBIT_POINTS 120
 
 void moon_state(double unix_time, double lat, double lon, MoonState *out);
@@ -38,6 +47,10 @@ void sun_events(double start, double end, double lat, double lon, MoonEvents *ou
 double sun_altitude(double unix_time, double lat, double lon);
 // Planet 0 is Mercury and 8 is Pluto. Writes ORBIT_POINTS points, the first one for now.
 void planet_orbit(double unix_time, int32_t planet, OrbitPoint *out);
+// How a planet looks from a place on Earth. Planet 2, the Earth, only has a Sun distance.
+void planet_state(double unix_time, int32_t planet, double lat, double lon, PlanetState *out);
+void planet_events(double start, double end, int32_t planet, double lat, double lon,
+                   MoonEvents *out);
 double moon_direction(double unix_time);
 double moon_next_phase(double unix_time, int32_t quarter);
 

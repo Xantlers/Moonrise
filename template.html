@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Moon right now</title>
-<meta name="claude:search" content="A live Moon page. It shows the current phase as the Moon looks from your location or a chosen city, how much is lit, the next moonrise and moonset, the paths of the Moon and the Sun across the sky with sunrise and sunset, distance and age ticking each second, the dates of the next main phases, and a second tab with a map of the planets on their real orbits, Pluto included. Black starry night look in greyscale with a photo of the Moon. Also: moon phase tracker, lunar calendar, moonrise times.">
+<meta name="claude:search" content="A live Moon page. It shows the current phase as the Moon looks from your location or a chosen city, how much is lit, the next moonrise and moonset, the paths of the Moon and the Sun across the sky with sunrise and sunset, distance and age ticking each second, the dates of the next main phases, and a second tab with a map of the planets on their real orbits, Pluto included. Each planet opens up close with its symbol, distance, facts and rise and set times. Black starry night look in greyscale with a photo of the Moon. Also: moon phase tracker, lunar calendar, moonrise times.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--moon:#f0f0f0;--faint:#a8a8a8}
@@ -27,12 +27,22 @@ select:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tabs button[aria-selected=true]{background:#f0f0f0;color:#000}
 #tabs button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #solar{display:block;width:100%;max-width:460px;margin:16px auto 0;aspect-ratio:1}#solar text{font-size:13px;paint-order:stroke;stroke:#000;stroke-width:5px;stroke-linejoin:round}
-#key{margin:8px 0}#key p{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;font-size:15px}#key svg{width:14px;height:14px}
-#path{display:block;width:100%;height:140px}
+.key{margin:8px 0}.key p{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;font-size:15px}.key svg{width:14px;height:14px}
+.path{display:block;width:100%;height:140px}
 .ax{display:flex;justify-content:space-between}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex:none}li span:last-child{margin-left:auto;text-align:right}
-#rest{display:grid;gap:36px;align-content:center}
+.rest{display:grid;gap:36px;align-content:center}
+#solar .hit{cursor:pointer;fill:transparent}#solar .hit:hover{fill:#ffffff1f}#solar text{pointer-events:none}
+#solar.zoom{transform:scale(5);opacity:0;transition:transform .4s ease-in,opacity .4s ease-in}
+#close.in img{animation:in .35s ease-out}@keyframes in{from{transform:scale(.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){#solar.zoom{transition:none}#close.in img{animation:none}}
+#close img{display:block;width:min(74vw,380px);max-width:100%;height:auto;margin:8px auto 0}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 0}
+.pick button{height:44px;padding:0 16px;border:0;border-radius:22px;background:#222;color:var(--moon);font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+.pick button:hover{background:#333}.pick button:focus-visible,#close h1:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#close h1:focus{outline:0}.sym{font-family:"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans",sans-serif;font-weight:400}
+#good li{display:list-item;list-style:disc;margin-left:20px;padding:5px 0}
 @media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:start;padding-top:40px}#disc{width:min(100%,400px)}}
 /* Sarah's teeth signature. The blend mode inverts whatever is behind it. */
 .teeth{display:block;width:128px;fill:#fff;mix-blend-mode:difference;margin:0 auto 32px}
@@ -46,13 +56,25 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 <h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p>
 </div>
 <div id="view-solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
+<div id="map">
 <svg id="solar" role="img" aria-label="Map of the Sun, the nine planets including Pluto, and the Moon beside Earth"></svg>
 <h1>Solar system</h1><p id="earth"></p><p class="f s">Positions and off-center orbits are real. Distances are squeezed to fit, and sizes aren't to scale.</p>
+<p class="s" style="margin-top:20px">Pick a planet to see it up close.</p><div class="pick" id="names" style="margin-top:8px"></div>
+</div>
+<div id="close" hidden><img id="ball" alt="" width="480" height="480"><h1 id="pname" tabindex="-1"></h1><p id="pwhere"></p><p id="psee" class="f"></p>
+<div class="pick"><button id="back">All planets</button><button id="later">Next planet</button></div></div>
 </div>
 </section>
-<div id="rest">
+<div class="rest" id="prest" hidden>
+<section id="prs" class="two"></section>
+<section id="psky"><h2 id="ptitle"></h2><svg class="path" id="ppath" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><div class="key" id="pkey"></div><p class="f s">The line across the middle is the horizon.</p></section>
+<section id="pnums" class="two"></section>
+<section><h2>Good to know</h2><ul id="good"></ul></section>
+<p class="f s">Planet pictures are drawings. A day is counted from one sunrise to the next.</p>
+</div>
+<div class="rest" id="rest">
 <section id="rs" class="two"></section>
-<section><h2>Across the sky today</h2><svg id="path" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><div id="key"></div><p class="f s">The line across the middle is the horizon.</p></section>
+<section><h2>Across the sky today</h2><svg class="path" id="path" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><div class="key" id="key"></div><p class="f s">The line across the middle is the horizon.</p></section>
 <section id="nums" class="two"></section>
 <section><h2>Coming up</h2><ul id="next"></ul></section>
 <p class="f s" id="credit">Times are for a flat horizon and use the clock of the place shown. Moon image by <a style="color:inherit" href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, based on NASA data, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped and recoloured.</p>
@@ -95,16 +117,22 @@ function litPath(k, angle, r) {
   for (let i = 0; i <= 48; i++) { const b = Math.PI / 2 - i / 48 * Math.PI; pts.push([Math.cos(b) * r * inner, Math.sin(b) * r]); }
   return "M" + pts.map(([x, y]) => (x * Math.cos(a) - y * Math.sin(a)).toFixed(2) + " " + (x * Math.sin(a) + y * Math.cos(a)).toFixed(2)).join("L") + "Z";
 }
-function drawPath(now) {
-  const svg = $("path"), W = svg.clientWidth, H = 140, a = midnight(now), y = h => H / 2 - h / 90 * (H / 2 - 6);
+// The heights of the Moon or a planet, and of the Sun, from midnight to midnight.
+function drawPath(now, id, key, name, height, find) {
+  const svg = $(id), W = svg.clientWidth, H = 140, a = midnight(now), y = h => H / 2 - h / 90 * (H / 2 - 6);
+  if (!W) return; // This graph is hidden.
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const sunAlt = t => rust.sun_altitude(t, place.lat, place.lon);
   const curve = alt => "M" + Array.from({length:73}, (_, i) => (i / 72 * W).toFixed(1) + " " + y(alt(a + i * 1200)).toFixed(1)).join("L");
-  const d = curve(t => state(t).alt), sun = curve(sunAlt), x = (now - a) / 86400 * W;
-  svg.innerHTML = `<clipPath id="up"><path d="M0 0H${W}V${H / 2}H0Z"/></clipPath><g fill="none" stroke="#f0f0f0" stroke-width="3" stroke-linejoin="round"><path d="${d}" opacity=".25"/><path d="${d}" clip-path="url(#up)"/></g><g fill="none" stroke="#f0f0f0" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 6"><path d="${sun}" opacity=".35"/><path d="${sun}" clip-path="url(#up)"/></g><path d="M0 ${H / 2}H${W}" stroke="#a8a8a8" opacity=".6"/><circle r="9" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="6" fill="none" stroke="#fff" stroke-width="2" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="8.5" fill="#fff" stroke="#000" stroke-width="3" cx="${x}" cy="${y(state(now).alt)}"/>`;
-  $("key").innerHTML = [["Moon", rust.moon_events, 'fill="#fff"'], ["Sun", rust.sun_events, 'fill="none" stroke="#fff" stroke-width="2"']].map(([name, find, look]) =>
+  const d = curve(height), sun = curve(sunAlt), x = (now - a) / 86400 * W, up = id + "up";
+  svg.innerHTML = `<clipPath id="${up}"><path d="M0 0H${W}V${H / 2}H0Z"/></clipPath><g fill="none" stroke="#f0f0f0" stroke-width="3" stroke-linejoin="round"><path d="${d}" opacity=".25"/><path d="${d}" clip-path="url(#${up})"/></g><g fill="none" stroke="#f0f0f0" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 6"><path d="${sun}" opacity=".35"/><path d="${sun}" clip-path="url(#${up})"/></g><path d="M0 ${H / 2}H${W}" stroke="#a8a8a8" opacity=".6"/><circle r="9" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="6" fill="none" stroke="#fff" stroke-width="2" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="8.5" fill="#fff" stroke="#000" stroke-width="3" cx="${x}" cy="${y(height(now))}"/>`;
+  $(key).innerHTML = [[name, find, 'fill="#fff"'], ["Sun", rust.sun_events, 'fill="none" stroke="#fff" stroke-width="2"']].map(([name, find, look]) =>
     `<p><svg viewBox="-7 -7 14 14" aria-hidden="true"><circle r="6" ${look}/></svg><b>${name}</b><span class="f">${events(a, a + 86400, find).map(e => (e.rise ? "rises " : "sets ") + clock(e.t)).join(", ") || "no rise or set today"}</span></p>`).join("");
 }
+const moonPath = now => drawPath(now, "path", "key", "Moon", t => state(t).alt, rust.moon_events);
+const riseSet = (now, find, az, name) => { const ev = events(now, now + 172800, find);
+  return ev.length ? ev.map(e => `<div><i>${e.rise ? "↑ Rises" : "↓ Sets"}</i><b class="t">${clock(e.t)}</b><span class="f">${dayWord(e.t, now)}, in the ${compass(az(e.t))}</span></div>`).join("") : `<p class="f">${name} doesn't rise or set here in the next two days.</p>`; };
+const whereIs = b => !b.up ? "Below the horizon right now" : b.alt < 15 ? `Up now, low in the ${compass(b.az)}` : b.alt < 50 ? `Up now, in the ${compass(b.az)}` : b.alt < 75 ? `Up now, high in the ${compass(b.az)}` : "Up now, almost overhead";
 // A few fixed stars. The same starting number puts them in the same places every time.
 const randomFrom = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed >>> 8) / 2 ** 24; };
 function drawStars() {
@@ -168,30 +196,109 @@ function drawSolar(now) {
       .map(([x, y]) => ({x, y, w, h})).reduce((a, b) => cost(b) < cost(a) ? b : a);
     taken.push(best);
     s += `<text x="${best.x}" y="${best.y + 12}" fill="${i === 2 ? "#fff" : "#c7c7c7"}" font-weight="${weight}">${name}</text>`; });
+  // Roomy circles to click. The inner planets sit close together, so theirs are smaller.
+  dots.forEach((p, i) => { const near = Math.min(...dots.map((q, k) => k === i ? 44 : Math.hypot(p.x - q.x, p.y - q.y) / 2));
+    s += `<circle class="hit" data-planet="${i}" cx="${p.x}" cy="${p.y}" r="${Math.max(PLANETS[i][1] + 3, Math.min(22, near)).toFixed(1)}"/>`; });
   svg.setAttribute("viewBox", `0 0 ${W} ${W}`); svg.innerHTML = s;
 }
+
+// What each close-up says. Numbers are from NASA's planetary fact sheets.
+const heat = (c, f) => miles ? f + "°F" : c + "°C";
+const FACTS = [
+  {sym:"☿", see:"You can see it without a telescope, low near sunrise or sunset", day:"176 Earth days", year:"88 days", km:4879, moons:"None",
+    good:["Its day is twice as long as its year.", `It has almost no air to hold heat, so it swings from ${heat(430, 800)} by day to ${heat("−180", "−290")} at night.`, "It's only a little bigger than our Moon."]},
+  {sym:"♀", see:"You can see it without a telescope", day:"117 Earth days", year:"225 days", km:12104, moons:"None",
+    good:[`It's the hottest planet, at about ${heat(465, 870)}. Its thick air traps the heat.`, "It spins backward, so the Sun rises in the west there.", "After the Sun and the Moon, it's the brightest thing in our sky."]},
+  {sym:"♁", see:"Look down", day:"24 hours", year:"365¼ days", km:12756, moons:"1",
+    good:["It's the only place we know of with life.", "Water covers about 71% of it.", "It's closest to the Sun in early January."]},
+  {sym:"♂", see:"You can see it without a telescope", day:"24 hours 40 min", year:"687 days", km:6792, moons:"2",
+    good:["Its red color comes from rust in the dust.", "Its volcano Olympus Mons is more than twice as tall as Mount Everest.", "Its sunsets are blue."]},
+  {sym:"♃", see:"You can see it without a telescope", day:"9 hours 56 min", year:"11.9 years", km:142984, moons:"About 100",
+    good:["It weighs more than twice as much as all the other planets put together.", "Its Great Red Spot is a storm wider than the Earth.", "It has the shortest day of any planet."]},
+  {sym:"♄", see:"You can see it without a telescope", day:"10.7 hours", year:"29.4 years", km:120536, moons:"More than 270",
+    good:[`Its rings are mostly chunks of ice, and in most places only about ${miles ? "30 feet" : "10 meters"} thick.`, "It's lighter than water for its size.", "It has more known moons than any other planet."]},
+  {sym:"⛢", see:"You need binoculars and a dark sky", day:"17 hours 14 min", year:"84 years", km:51118, moons:"At least 28",
+    good:["It lies on its side, so each season lasts about 21 years.", "It was the first planet found with a telescope, in 1781.", "It has thin, dark rings."]},
+  {sym:"♆", see:"You need a telescope", day:"16 hours 6 min", year:"165 years", km:49528, moons:"16",
+    good:["Math found it first: its place was worked out before anyone spotted it in 1846.", `It has the fastest winds of any planet, over ${miles ? "1,200 miles" : "2,000 km"} an hour.`, "Since then it has gone around the Sun only once."]},
+  {sym:"♇", see:"You need a big telescope", day:"6.4 Earth days", year:"248 years", km:2376, moons:"5",
+    good:["An 11-year-old girl, Venetia Burney, came up with its name in 1930.", "It has a huge heart shape on it, made partly of frozen nitrogen.", "Its biggest moon, Charon, is about half as wide as Pluto itself."]}];
+const planetState = (t, i) => { rust.planet_state(t, i, place.lat, place.lon, out); const v = new Float64Array(rust.memory.buffer, out, 6);
+  return {alt:v[0], az:v[1], up:v[2] > 0, earth:v[3], sun:v[4], lit:v[5]}; };
+let chosen = null;
+
+function drawPlanet(now) {
+  if (chosen === null) return;
+  const i = chosen, name = PLANETS[i][0], fact = FACTS[i], p = planetState(now, i), home = name === "Earth";
+  const find = (a, b, lat, lon, out) => rust.planet_events(a, b, i, lat, lon, out);
+  const far = km => (km / (miles ? 1.609344 : 1) / 1e6).toLocaleString([], {maximumFractionDigits: 1, minimumFractionDigits: 1}) + " million " + (miles ? "miles" : "km");
+  const minutes = km => { const m = Math.round(km / 299792.458 / 60), h = Math.floor(m / 60); return (h ? h + (h > 1 ? " hours " : " hour ") : "") + m % 60 + " min"; };
+  $("pname").innerHTML = `<span class="sym" aria-hidden="true">${fact.sym}\uFE0E</span> ${name}`;
+  const day = rust.sun_altitude(now, place.lat, place.lon) > -6;
+  $("pwhere").textContent = home ? "You are here" : whereIs(p) + (p.up && day ? ", but hidden by daylight" : "");
+  $("psee").textContent = fact.see;
+  $("prs").hidden = $("psky").hidden = home;
+  if (!home) { $("prs").innerHTML = riseSet(now, find, t => planetState(t, i).az, name); $("ptitle").textContent = name + " across the sky today";
+    drawPath(now, "ppath", "pkey", name, t => planetState(t, i).alt, find); }
+  const wide = fact.km / (miles ? 1.609344 : 1);
+  $("pnums").innerHTML = [...(home ? [] : [["From Earth", far(p.earth)]]), ["From the Sun", far(p.sun)], home ? ["Sunlight takes", minutes(p.sun) + " to arrive"] : ["Its light takes", minutes(p.earth) + " to reach us"], ...(home ? [] : [["Lit side we see", Math.round(p.lit * 100) + "%"]]),
+    ["Day", fact.day], ["Year", fact.year], ["Width", Math.round(wide).toLocaleString() + (miles ? " miles" : " km")], ["Moons", fact.moons]].map(([k, v]) => `<div><span class="f s">${k}</span><b>${v}</b></div>`).join("");
+}
+// Shows one planet up close, or the whole map again when `i` is null.
+function choose(i, focus = true) {
+  const old = chosen; chosen = i;
+  const open = () => {
+    if (chosen !== i) return;
+    $("solar").classList.remove("zoom");
+    layout();
+    if (i === null) { drawSolar(Date.now() / 1000); if (focus && old !== null) $("names").children[old].focus(); return; }
+    $("ball").src = `planets/${PLANETS[i][0].toLowerCase()}.webp`;
+    $("good").innerHTML = FACTS[i].good.map(g => `<li>${g}</li>`).join("");
+    $("later").textContent = "Next: " + PLANETS[(i + 1) % 9][0];
+    $("close").classList.remove("in"); void $("close").offsetWidth; $("close").classList.add("in");
+    drawPlanet(Date.now() / 1000);
+    if (focus) $("pname").focus({preventScroll: true});
+    if ($("hero").getBoundingClientRect().top < 0) scrollTo({top: 0});
+  };
+  if (i === null || old !== null) return open();
+  // Zoom the map toward the planet first.
+  const hit = $("solar").querySelector(`[data-planet="${i}"]`);
+  if (hit) $("solar").style.transformOrigin = hit.getAttribute("cx") + "px " + hit.getAttribute("cy") + "px";
+  $("solar").classList.add("zoom");
+  setTimeout(open, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 380);
+}
+// Which parts of the page belong with what is on show.
+function layout() {
+  const near = !$("view-solar").hidden && chosen !== null;
+  $("map").hidden = chosen !== null; $("close").hidden = chosen === null; $("prest").hidden = !near; $("rest").hidden = near;
+}
+$("names").innerHTML = PLANETS.map(([name], i) => `<button data-planet="${i}">${name}</button>`).join("");
+for (const id of ["names", "solar"]) $(id).addEventListener("click", e => { const i = e.target.dataset.planet; if (i && rust) choose(+i); });
+$("back").addEventListener("click", () => choose(null));
+$("later").addEventListener("click", () => choose((chosen + 1) % 9, false));
+addEventListener("keydown", e => { if (e.key === "Escape" && chosen !== null) choose(null); });
 
 // The tabs above the picture.
 const TABS = ["moon", "solar"];
 function show(tab, focus) {
   for (const t of TABS) { const on = t === tab, b = $("tab-" + t); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("view-" + t).hidden = !on; if (on && focus) b.focus(); }
-  if (rust) drawSolar(Date.now() / 1000);
+  layout();
+  if (rust) { const now = Date.now() / 1000; drawSolar(now); drawPlanet(now); moonPath(now); }
 }
-for (const t of TABS) $("tab-" + t).addEventListener("click", () => show(t));
+for (const t of TABS) $("tab-" + t).addEventListener("click", () => { if (chosen !== null) choose(null, false); show(t); });
 $("tabs").addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") show(TABS[$("view-moon").hidden ? 0 : 1], true); });
 function slow() {
   const now = Date.now() / 1000, m = state(now), pct = Math.round(m.lit * 100) + "% lit";
   $("name").textContent = m.name; $("pct").textContent = pct;
-  $("where").textContent = !m.up ? "Below the horizon right now" : m.alt < 15 ? `Up now, low in the ${compass(m.az)}` : m.alt < 50 ? `Up now, in the ${compass(m.az)}` : m.alt < 75 ? `Up now, high in the ${compass(m.az)}` : "Up now, almost overhead";
+  $("where").textContent = whereIs(m);
   $("disc").setAttribute("aria-label", m.name + ", " + pct);
   $("litpath").setAttribute("d", litPath(m.lit, m.limb, 100));
   document.querySelectorAll(".ph").forEach(e => e.setAttribute("transform", `rotate(${-m.north})`));
-  const ev = events(now, now + 172800);
-  $("rs").innerHTML = ev.length ? ev.map(e => `<div><i>${e.rise ? "↑ Rises" : "↓ Sets"}</i><b class="t">${clock(e.t)}</b><span class="f">${dayWord(e.t, now)}, in the ${compass(state(e.t).az)}</span></div>`).join("") : '<p class="f">The Moon doesn\'t rise or set here in the next two days.</p>';
+  $("rs").innerHTML = riseSet(now, rust.moon_events, t => state(t).az, "The Moon");
   $("next").innerHTML = [0, 1, 2, 3].map(q => ({q, t: rust.moon_next_phase(now, q)})).sort((x, y) => x.t - y.t).map(({q, t}) => {
     const lit = [0, .5, 1, .5][q], angle = (q < 2) !== (place.lat < 0) ? -90 : 90;
     return `<li><svg viewBox="-10 -10 20 20" aria-hidden="true" fill="#f0f0f0"><circle r="10" opacity=".2"/><path d="${litPath(lit, angle, 10)}"/></svg><span>${NAMES[q * 2]}</span><span class="f">${day(t)}, ${clock(t)}</span></li>`; }).join("");
-  drawPath(now); drawSolar(now);
+  moonPath(now); drawSolar(now); drawPlanet(now);
 }
 function live() {
   const m = state(Date.now() / 1000), n = (v, d) => v.toLocaleString([], {minimumFractionDigits:d, maximumFractionDigits:d});
@@ -216,7 +323,7 @@ WebAssembly.instantiate(Uint8Array.from(atob(WASM), c => c.charCodeAt(0))).then(
     $("city").hidden = true; $("here").hidden = false; slow(); live();
   }, () => {}, {maximumAge: 600000});
   setInterval(live, 1000); setInterval(slow, 60000);
-  const resize = new ResizeObserver(() => { const now = Date.now() / 1000; drawPath(now); drawSolar(now); }); resize.observe($("path"));
+  const resize = new ResizeObserver(() => { const now = Date.now() / 1000; moonPath(now); drawSolar(now); drawPlanet(now); }); resize.observe($("hero"));
 }).catch(e => { $("name").textContent = "This browser can't show the Moon"; $("pct").textContent = "It may be blocking WebAssembly. Try another browser."; console.error(e); });
 }
 </script></body></html>

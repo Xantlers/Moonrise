@@ -8,7 +8,9 @@ mod planets;
 mod tables;
 
 pub use ffi::*;
-pub use planets::{moon_direction, orbit, OrbitPoint, ORBIT_POINTS};
+pub use planets::{
+    moon_direction, orbit, planet_events, planet_state, OrbitPoint, PlanetState, ORBIT_POINTS,
+};
 
 const DAY: f64 = 86_400.0;
 /// Average time from one new moon to the next, in days.
@@ -66,7 +68,7 @@ pub struct MoonState {
     pub phase_index: f64,
 }
 
-/// First rise, set and highest point in a stretch of time, for the Moon or the Sun.
+/// First rise, set and highest point in a stretch of time, for the Moon, Sun or a planet.
 /// NaN when there is none.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -100,8 +102,13 @@ fn delta_t(unix: f64) -> f64 {
     69.2 + 0.1 * (year - 2026.0)
 }
 
+/// Centuries since noon on 1 January 2000, in the even time that orbits keep.
+fn centuries(unix: f64) -> f64 {
+    ((unix + delta_t(unix)) / DAY + 2_440_587.5 - 2_451_545.0) / 36_525.0
+}
+
 fn sky(unix: f64) -> Sky {
-    let t = ((unix + delta_t(unix)) / DAY + 2_440_587.5 - 2_451_545.0) / 36_525.0;
+    let t = centuries(unix);
     let (t2, t3, t4) = (t * t, t * t * t, t * t * t * t);
 
     let lp = norm(218.316_447_7 + 481_267.881_234_21 * t - 0.001_578_6 * t2 + t3 / 538_841.0
@@ -202,6 +209,16 @@ fn altitude_of(eq: Equatorial, unix: f64, lat: f64, lon: f64) -> (f64, f64) {
     (alt.to_degrees(), signed(hour_angle))
 }
 
+/// Compass direction, clockwise from north.
+fn azimuth_of(eq: Equatorial, hour_angle: f64, lat: f64) -> f64 {
+    norm(
+        sin(hour_angle)
+            .atan2(cos(hour_angle) * sin(lat) - eq.dec.to_radians().tan() * cos(lat))
+            .to_degrees()
+            + 180.0,
+    )
+}
+
 /// Above zero when any part of the Moon shows over a flat horizon; and the hour angle.
 fn height_over_horizon(unix: f64, lat: f64, lon: f64) -> (f64, f64) {
     let s = sky(unix);
@@ -292,12 +309,6 @@ fn phase_index(unix: f64, elongation: f64) -> f64 {
 pub fn state(unix: f64, lat: f64, lon: f64) -> MoonState {
     let s = sky(unix);
     let (alt, hour_angle) = altitude_of(s.moon, unix, lat, lon);
-    let azimuth = norm(
-        sin(hour_angle)
-            .atan2(cos(hour_angle) * sin(lat) - s.moon.dec.to_radians().tan() * cos(lat))
-            .to_degrees()
-            + 180.0,
-    );
     let ratio = EARTH_RADIUS_KM / s.moon_distance_km;
     let topocentric = (sin(alt) - ratio).atan2(cos(alt)).to_degrees();
 
@@ -320,7 +331,7 @@ pub fn state(unix: f64, lat: f64, lon: f64) -> MoonState {
         age_days: (unix - previous_phase(unix, 0)) / DAY,
         distance_km: s.moon_distance_km,
         altitude: topocentric,
-        azimuth,
+        azimuth: azimuth_of(s.moon, hour_angle, lat),
         is_up: if height_over_horizon(unix, lat, lon).0 > 0.0 { 1.0 } else { 0.0 },
         bright_limb_angle: signed(position_angle(s.moon, s.sun) - parallactic),
         north_angle: signed(position_angle(s.moon, ecliptic_pole) - parallactic),

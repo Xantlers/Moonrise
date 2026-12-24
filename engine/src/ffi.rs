@@ -1,6 +1,6 @@
 //! Plain C functions. Swift calls them directly, and WebAssembly exports the same ones.
 
-use crate::{MoonEvents, MoonState, OrbitPoint, ORBIT_POINTS};
+use crate::{MoonEvents, MoonState, OrbitPoint, PlanetState, ORBIT_POINTS};
 
 /// # Safety
 /// `out` must point to writable memory for one `MoonState`.
@@ -56,4 +56,31 @@ pub unsafe extern "C" fn sun_events(
 #[no_mangle]
 pub extern "C" fn sun_altitude(unix: f64, lat: f64, lon: f64) -> f64 {
     crate::sun_altitude(unix, lat, lon)
+}
+
+/// # Safety
+/// `planet` must be 0 to 8, and `out` must point to writable memory for one `PlanetState`.
+#[no_mangle]
+pub unsafe extern "C" fn planet_state(
+    unix: f64,
+    planet: i32,
+    lat: f64,
+    lon: f64,
+    out: *mut PlanetState,
+) {
+    out.write(crate::planet_state(unix, planet as usize, lat, lon));
+}
+
+/// # Safety
+/// `planet` must be 0 to 8, and `out` must point to writable memory for one `MoonEvents`.
+#[no_mangle]
+pub unsafe extern "C" fn planet_events(
+    start: f64,
+    end: f64,
+    planet: i32,
+    lat: f64,
+    lon: f64,
+    out: *mut MoonEvents,
+) {
+    out.write(crate::planet_events(start, end, planet as usize, lat, lon));
 }
