@@ -21,7 +21,12 @@ p{margin:0}.f{color:var(--faint)}.s{font-size:14px}
 /* Places on the Moon stay hidden until the mouse is over it, or it has been tapped once. */
 #spots{opacity:0;transition:opacity .2s}#globe.open #spots{opacity:1}#globe.open{cursor:pointer}
 #spots g{fill:none;stroke:#fff;stroke-width:2;paint-order:stroke}#spots .edge{stroke:#000;stroke-width:4.5;stroke-opacity:.75}#spots .on{fill:#fff}
-#tag{position:absolute;z-index:1;width:max-content;max-width:min(260px,80vw);padding:7px 12px;border:1px solid #6b6b6b;border-radius:12px;background:#000000e6;font-weight:600;font-size:16px;line-height:1.25;pointer-events:none}
+.wiki{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--moon);text-decoration:none}
+.wiki span{display:grid;place-items:center;width:30px;height:30px;border:1.5px solid #9a9a9a;border-radius:50%;font:600 16px/1 "Times New Roman",Times,serif;text-shadow:none}
+.wiki:hover span{background:#f0f0f0;color:#000}.wiki:focus-visible{outline:3px solid #fff;outline-offset:-2px}
+#tag:not([hidden]){display:flex;align-items:center;gap:4px}
+#pname .wiki{vertical-align:middle;margin-left:2px}
+#tag{position:absolute;z-index:1;width:max-content;max-width:min(300px,86vw);padding:4px 4px 4px 12px;border:1px solid #6b6b6b;border-radius:12px;background:#000000e6;font-weight:600;font-size:16px;line-height:1.25;cursor:default}
 #tag small{display:block;font-weight:400;font-size:14px;color:#c4c4c4}
 select{font:600 17px/1 inherit;font-family:inherit;color:var(--moon);background:#222;border:0;border-radius:22px;height:44px;padding:0 16px;max-width:100%}
 select option{color:#000;background:#fff}
@@ -209,25 +214,27 @@ function drawSolar(now) {
   svg.setAttribute("viewBox", `0 0 ${W} ${W}`); svg.innerHTML = s;
 }
 
-// Places on the Moon: name, kind, latitude, longitude (east is positive) and width in km.
-// For a landing site the last value is when people landed.
+// Places on the Moon: name, kind, latitude, longitude (east is positive), width in km and Wikipedia page.
+// A landing site has the month people landed instead of a width.
 const SPOTS = [
-  ["Sea of Tranquility", "sea", 8.35, 30.83, 876], ["Sea of Serenity", "sea", 27.29, 18.36, 674],
-  ["Sea of Rains", "sea", 34.72, -14.91, 1146], ["Sea of Crises", "sea", 16.18, 59.10, 556],
-  ["Sea of Fertility", "sea", -7.83, 53.67, 840], ["Sea of Nectar", "sea", -15.19, 34.60, 340],
-  ["Sea of Clouds", "sea", -20.59, -17.29, 715], ["Sea of Moisture", "sea", -24.48, -38.57, 420],
-  ["Sea of Cold", "sea", 57.59, -0.01, 1446], ["Ocean of Storms", "sea", 20.67, -56.68, 2592],
-  ["Tycho", "crater", -43.30, -11.22, 85], ["Copernicus", "crater", 9.62, -20.08, 96],
-  ["Kepler", "crater", 8.12, -38.01, 30], ["Aristarchus", "crater", 23.73, -47.49, 40],
-  ["Plato", "crater", 51.62, -9.38, 101], ["Clavius", "crater", -58.62, -14.73, 231],
-  ["Langrenus", "crater", -8.86, 61.04, 132],
-  ["Apollo 11 landing site", "landing", 0.674, 23.473, "July 1969"],
-  ["Apollo 12 landing site", "landing", -3.013, -23.422, "November 1969"],
-  ["Apollo 14 landing site", "landing", -3.646, -17.472, "February 1971"],
-  ["Apollo 15 landing site", "landing", 26.132, 3.633, "July 1971"],
-  ["Apollo 16 landing site", "landing", -8.973, 15.501, "April 1972"],
-  ["Apollo 17 landing site", "landing", 20.191, 30.772, "December 1972"]];
+  ["Sea of Tranquility", "sea", 8.35, 30.83, 876, "Mare_Tranquillitatis"], ["Sea of Serenity", "sea", 27.29, 18.36, 674, "Mare_Serenitatis"],
+  ["Sea of Rains", "sea", 34.72, -14.91, 1146, "Mare_Imbrium"], ["Sea of Crises", "sea", 16.18, 59.10, 556, "Mare_Crisium"],
+  ["Sea of Fertility", "sea", -7.83, 53.67, 840, "Mare_Fecunditatis"], ["Sea of Nectar", "sea", -15.19, 34.60, 340, "Mare_Nectaris"],
+  ["Sea of Clouds", "sea", -20.59, -17.29, 715, "Mare_Nubium"], ["Sea of Moisture", "sea", -24.48, -38.57, 420, "Mare_Humorum"],
+  ["Sea of Cold", "sea", 57.59, -0.01, 1446, "Mare_Frigoris"], ["Ocean of Storms", "sea", 20.67, -56.68, 2592, "Oceanus_Procellarum"],
+  ["Bay of Rainbows", "sea", 45.01, -31.67, 249, "Sinus_Iridum"], ["Apennine Mountains", "range", 18.9, -3.7, 600, "Montes_Apenninus"],
+  ["Tycho", "crater", -43.30, -11.22, 85, "Tycho_(lunar_crater)"], ["Copernicus", "crater", 9.62, -20.08, 96, "Copernicus_(lunar_crater)"],
+  ["Kepler", "crater", 8.12, -38.01, 30, "Kepler_(lunar_crater)"], ["Aristarchus", "crater", 23.73, -47.49, 40, "Aristarchus_(crater)"],
+  ["Plato", "crater", 51.62, -9.38, 101, "Plato_(crater)"], ["Clavius", "crater", -58.62, -14.73, 231, "Clavius_(crater)"],
+  ["Langrenus", "crater", -8.86, 61.04, 132, "Langrenus_(crater)"],
+  ["Apollo 11 landing site", "landing", 0.674, 23.473, "July 1969", "Tranquility_Base"],
+  ["Apollo 12 landing site", "landing", -3.013, -23.422, "November 1969", "Apollo_12"],
+  ["Apollo 14 landing site", "landing", -3.646, -17.472, "February 1971", "Apollo_14"],
+  ["Apollo 15 landing site", "landing", 26.132, 3.633, "July 1971", "Apollo_15"],
+  ["Apollo 16 landing site", "landing", -8.973, 15.501, "April 1972", "Apollo_16"],
+  ["Apollo 17 landing site", "landing", 20.191, 30.772, "December 1972", "Apollo_17"]];
 let spots = [], spot = null;
+const wiki = (page, name) => `<a class="wiki" href="https://en.wikipedia.org/wiki/${page}" target="_blank" rel="noopener" aria-label="${name} on Wikipedia (opens a new tab)" title="${name} on Wikipedia"><span aria-hidden="true">W</span></a>`;
 // Where each place sits on the disc now, which turns as the Moon crosses the sky.
 function placeSpots(north) {
   const rad = Math.PI / 180, turn = -north * rad;
@@ -242,8 +249,9 @@ function drawSpots() {
     return `<g transform="translate(${spots[i].x.toFixed(2)} ${spots[i].y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
   const tag = $("tag"); tag.hidden = spot === null;
   if (spot === null) return;
-  const [name, kind, , , size] = SPOTS[spot], wide = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles" : " km") + " wide";
-  tag.innerHTML = `${name}<small>${kind === "landing" ? "People landed in " + size : kind === "sea" ? "Lava plain, " + wide : "Crater, " + wide}</small>`;
+  const [name, kind, , , size, page] = SPOTS[spot], long = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles " : " km ");
+  const note = {landing: "People landed in " + size, sea: `Lava plain, ${long}wide`, crater: `Crater, ${long}wide`, range: `Mountains, ${long}long`}[kind];
+  tag.innerHTML = `<span>${name}<small>${note}</small></span>${wiki(page, name)}`;
   // Beside the mark, on the side with more room, and never off the screen.
   const globe = $("globe").getBoundingClientRect(), x = (spots[spot].x + 100) / k, y = (spots[spot].y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
   tag.style.left = Math.max(8 - globe.left, Math.min(x - w / 2, document.documentElement.clientWidth - 8 - w - globe.left)) + "px";
@@ -265,6 +273,12 @@ function spotAt(e, reach) {
 function pickSpot(i) { if (i !== spot) { spot = i; drawSpots(); } }
 function openSpots(on) { $("globe").classList.toggle("open", on); if (!on) pickSpot(null); }
 $("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const g = $("globe").getBoundingClientRect(), r = g.width / 2;
+  if (spot !== null) { // Let the mouse travel from a mark to its label without losing it.
+    const t = $("tag").getBoundingClientRect(), y = g.top + (spots[spot].y + 100) * g.width / 200, x = g.left + (spots[spot].x + 100) * g.width / 200;
+    const inLabel = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top && e.clientY <= t.bottom;
+    const between = e.clientX >= t.left && e.clientX <= t.right && Math.abs(e.clientX - x) < 60 && e.clientY >= Math.min(t.top, y) && e.clientY <= Math.max(t.bottom, y);
+    if (inLabel || between && !spots.some((s, i) => i !== spot && Math.hypot(g.left + (s.x + 100) * g.width / 200 - e.clientX, g.top + (s.y + 100) * g.width / 200 - e.clientY) < 6)) return;
+  }
   const over = Math.hypot(e.clientX - g.left - r, e.clientY - g.top - r) <= r; openSpots(over); if (over) pickSpot(spotAt(e, 16)); });
 $("globe").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") openSpots(false); });
 // The first tap shows the marks. After that, a tap names a place, and a tap on nothing hides them.
@@ -272,12 +286,13 @@ let finger = false;
 addEventListener("pointerdown", e => { finger = e.pointerType !== "mouse"; }, true);
 addEventListener("click", e => { if (!finger) return; const open = $("globe").classList.contains("open");
   if (!$("globe").contains(e.target)) { if (open) openSpots(false); return; }
+  if (e.target.closest(".wiki")) return;
   if (!open) return openSpots(true);
   const found = spotAt(e, 26); if (found === null || found === spot) { if (spot === null) openSpots(false); else pickSpot(null); } else pickSpot(found); });
 $("globe").addEventListener("keydown", e => { const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
   if (step) { e.preventDefault(); openSpots(true); pickSpot(spot === null ? (step > 0 ? 0 : SPOTS.length - 1) : (spot + step + SPOTS.length) % SPOTS.length); }
   if (e.key === "Escape") openSpots(false); });
-$("globe").addEventListener("blur", () => openSpots(false));
+$("globe").addEventListener("focusout", e => { if (!finger && !$("globe").contains(e.relatedTarget)) openSpots(false); });
 $("hint").textContent = matchMedia("(hover:hover)").matches ? "Point at the Moon to explore it" : "Tap the Moon to explore it";
 
 // What each close-up says. Numbers are from NASA's planetary fact sheets.
@@ -311,7 +326,7 @@ function drawPlanet(now) {
   const find = (a, b, lat, lon, out) => rust.planet_events(a, b, i, lat, lon, out);
   const far = km => (km / (miles ? 1.609344 : 1) / 1e6).toLocaleString([], {maximumFractionDigits: 1, minimumFractionDigits: 1}) + " million " + (miles ? "miles" : "km");
   const minutes = km => { const m = Math.round(km / 299792.458 / 60), h = Math.floor(m / 60); return (h ? h + (h > 1 ? " hours " : " hour ") : "") + m % 60 + " min"; };
-  $("pname").innerHTML = `<span class="sym" aria-hidden="true">${fact.sym}\uFE0E</span> ${name}`;
+  $("pname").innerHTML = `<span class="sym" aria-hidden="true">${fact.sym}\uFE0E</span> ${name} ${wiki(name === "Mercury" ? "Mercury_(planet)" : name, name)}`;
   const day = rust.sun_altitude(now, place.lat, place.lon) > -6;
   $("pwhere").textContent = home ? "You are here" : whereIs(p) + (p.up && day ? ", but hidden by daylight" : "");
   $("psee").textContent = fact.see;
