@@ -33,3 +33,21 @@ pub extern "C" fn moon_next_phase(unix: f64, quarter: i32) -> f64 {
 pub unsafe extern "C" fn solar_system_now(unix: f64, out: *mut SolarSystem) {
     out.write(crate::solar_system(unix));
 }
+
+/// # Safety
+/// `out` must point to writable memory for one `MoonEvents`.
+#[no_mangle]
+pub unsafe extern "C" fn sun_events(
+    start: f64,
+    end: f64,
+    lat: f64,
+    lon: f64,
+    out: *mut MoonEvents,
+) {
+    out.write(crate::sun_events(start, end, lat, lon));
+}
+
+#[no_mangle]
+pub extern "C" fn sun_altitude(unix: f64, lat: f64, lon: f64) -> f64 {
+    crate::sun_altitude(unix, lat, lon)
+}

@@ -17,6 +17,8 @@ const EARTH_RADIUS_KM: f64 = 6378.14;
 const AU_KM: f64 = 149_597_870.7;
 /// Bending of light by the air at the horizon.
 const HORIZON_REFRACTION: f64 = 34.0 / 60.0;
+/// Height of the Sun's centre when its top edge touches the horizon.
+const SUN_AT_HORIZON: f64 = -50.0 / 60.0;
 /// The Moon's radius divided by the Earth's.
 const MOON_EARTH_RATIO: f64 = 0.272_5;
 
@@ -64,7 +66,8 @@ pub struct MoonState {
     pub phase_index: f64,
 }
 
-/// First rise, set and highest point in a stretch of time. NaN when there is none.
+/// First rise, set and highest point in a stretch of time, for the Moon or the Sun.
+/// NaN when there is none.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct MoonEvents {
@@ -208,6 +211,17 @@ fn height_over_horizon(unix: f64, lat: f64, lon: f64) -> (f64, f64) {
     (alt - threshold, hour_angle)
 }
 
+/// The same for the Sun.
+fn sun_over_horizon(unix: f64, lat: f64, lon: f64) -> (f64, f64) {
+    let (alt, hour_angle) = altitude_of(sky(unix).sun, unix, lat, lon);
+    (alt - SUN_AT_HORIZON, hour_angle)
+}
+
+/// Height of the Sun's centre above the horizon, without the bending of light by the air.
+pub fn sun_altitude(unix: f64, lat: f64, lon: f64) -> f64 {
+    altitude_of(sky(unix).sun, unix, lat, lon).0
+}
+
 /// Narrows down when `f` crosses zero between `a` and `b`, to well under a second.
 fn bisect(mut a: f64, mut b: f64, f: impl Fn(f64) -> f64) -> f64 {
     let rising = f(a) < f(b);
@@ -317,22 +331,32 @@ pub fn state(unix: f64, lat: f64, lon: f64) -> MoonState {
 /// First rise, set and highest point from `start` up to `end`. Pass local midnight to
 /// local midnight for a calendar day. Some days have no rise or no set.
 pub fn events(start: f64, end: f64, lat: f64, lon: f64) -> MoonEvents {
+    find_events(start, end, |t| height_over_horizon(t, lat, lon))
+}
+
+/// First sunrise, sunset and midday from `start` up to `end`.
+pub fn sun_events(start: f64, end: f64, lat: f64, lon: f64) -> MoonEvents {
+    find_events(start, end, |t| sun_over_horizon(t, lat, lon))
+}
+
+/// `height` gives the height over the horizon and the hour angle at a time.
+fn find_events(start: f64, end: f64, height: impl Fn(f64) -> (f64, f64)) -> MoonEvents {
     const STEP: f64 = 600.0;
     let mut out = MoonEvents { rise: f64::NAN, set: f64::NAN, transit: f64::NAN };
     let mut t0 = start;
-    let (mut h0, mut a0) = height_over_horizon(t0, lat, lon);
+    let (mut h0, mut a0) = height(t0);
     while t0 < end {
         let t1 = (t0 + STEP).min(end);
-        let (h1, a1) = height_over_horizon(t1, lat, lon);
+        let (h1, a1) = height(t1);
         if (h0 <= 0.0) != (h1 <= 0.0) {
-            let crossing = bisect(t0, t1, |t| height_over_horizon(t, lat, lon).0);
+            let crossing = bisect(t0, t1, |t| height(t).0);
             let slot = if h1 > h0 { &mut out.rise } else { &mut out.set };
             if slot.is_nan() {
                 *slot = crossing;
             }
         }
         if a0 < 0.0 && a1 >= 0.0 && a1 - a0 < 90.0 && out.transit.is_nan() {
-            out.transit = bisect(t0, t1, |t| height_over_horizon(t, lat, lon).1);
+            out.transit = bisect(t0, t1, |t| height(t).1);
         }
         (t0, h0, a0) = (t1, h1, a1);
     }

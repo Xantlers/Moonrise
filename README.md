@@ -2,7 +2,7 @@
 
 moon phase lite application.
 
-A light web page that shows the Moon right now: its phase, the next moonrise and moonset, its path across the sky, and a map of the planets, Pluto included. No ads and no tracking.
+A light web page that shows the Moon right now: its phase, the next moonrise and moonset, the paths of the Moon and Sun across the sky with sunrise and sunset, and a map of the planets, Pluto included. No ads and no tracking.
 
 The calculations are written in Rust and run in the browser as WebAssembly. The page asks for your location so the times fit where you are. Your location stays in your browser. If you say no, you can pick a city.
 

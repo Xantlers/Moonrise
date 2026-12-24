@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Moon right now</title>
-<meta name="claude:search" content="A live Moon page. It shows the current phase as the Moon looks from your location or a chosen city, how much is lit, the next moonrise and moonset, its path across the sky, distance and age ticking each second, the dates of the next main phases, and a ring map of where the planets are now, Pluto included. Black starry night look in greyscale with a photo of the Moon. Also: moon phase tracker, lunar calendar, moonrise times.">
+<meta name="claude:search" content="A live Moon page. It shows the current phase as the Moon looks from your location or a chosen city, how much is lit, the next moonrise and moonset, the paths of the Moon and the Sun across the sky with sunrise and sunset, distance and age ticking each second, the dates of the next main phases, and a ring map of where the planets are now, Pluto included. Black starry night look in greyscale with a photo of the Moon. Also: moon phase tracker, lunar calendar, moonrise times.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--moon:#f0f0f0;--faint:#a8a8a8}
@@ -23,6 +23,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .two b{display:block;font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
 .two .t{font-size:30px}.two i{font-style:normal;color:var(--faint)}
 #solar{display:block;width:100%;aspect-ratio:1}#solar text{font-size:13px;paint-order:stroke;stroke:#000;stroke-width:4px;stroke-linejoin:round}
+#key{margin:8px 0}#key p{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;font-size:15px}#key svg{width:14px;height:14px}
 #path{display:block;width:100%;height:140px}
 .ax{display:flex;justify-content:space-between}
 ul{list-style:none;margin:0;padding:0}
@@ -38,7 +39,7 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 </section>
 <div id="rest">
 <section id="rs" class="two"></section>
-<section><h2>Across the sky today</h2><svg id="path" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><p class="f s">The line across the middle is the horizon.</p></section>
+<section><h2>Across the sky today</h2><svg id="path" aria-hidden="true"></svg><div class="ax f s"><span>Midnight</span><span>Noon</span><span>Midnight</span></div><div id="key"></div><p class="f s">The line across the middle is the horizon.</p></section>
 <section id="nums" class="two"></section>
 <section><h2>Coming up</h2><ul id="next"></ul></section>
 <section id="sys"><h2>The solar system now</h2><svg id="solar" role="img" aria-label="Map of the Sun, the nine planets including Pluto, and the Moon beside Earth"></svg><p class="f s">Looking down from above the Sun's north pole. Directions are real. Sizes and gaps between rings are not to scale.</p></section>
@@ -58,7 +59,7 @@ let rust, out, place;
 const state = t => { rust.moon_state(t, place.lat, place.lon, out);
   const v = new Float64Array(rust.memory.buffer, out, 10);
   return {elong:v[0], lit:v[1], age:v[2], km:v[3], alt:v[4], az:v[5], up:v[6] > 0, limb:v[7], north:v[8], name:NAMES[v[9]]}; };
-const events = (a, b) => { rust.moon_events(a, b, place.lat, place.lon, out);
+const events = (a, b, find = rust.moon_events) => { find(a, b, place.lat, place.lon, out);
   const v = new Float64Array(rust.memory.buffer, out, 3);
   return [{t:v[0], rise:true}, {t:v[1], rise:false}].filter(e => !isNaN(e.t)).sort((x, y) => x.t - y.t); };
 
@@ -83,8 +84,12 @@ function litPath(k, angle, r) {
 function drawPath(now) {
   const svg = $("path"), W = svg.clientWidth, H = 140, a = midnight(now), y = h => H / 2 - h / 90 * (H / 2 - 6);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const d = "M" + Array.from({length:73}, (_, i) => (i / 72 * W).toFixed(1) + " " + y(state(a + i * 1200).alt).toFixed(1)).join("L");
-  svg.innerHTML = `<clipPath id="up"><path d="M0 0H${W}V${H / 2}H0Z"/></clipPath><g fill="none" stroke="#f0f0f0" stroke-width="3" stroke-linejoin="round"><path d="${d}" opacity=".25"/><path d="${d}" clip-path="url(#up)"/></g><path d="M0 ${H / 2}H${W}" stroke="#a8a8a8" opacity=".6"/><circle r="8.5" fill="#fff" stroke="#000" stroke-width="3" cx="${(now - a) / 86400 * W}" cy="${y(state(now).alt)}"/>`;
+  const sunAlt = t => rust.sun_altitude(t, place.lat, place.lon);
+  const curve = alt => "M" + Array.from({length:73}, (_, i) => (i / 72 * W).toFixed(1) + " " + y(alt(a + i * 1200)).toFixed(1)).join("L");
+  const d = curve(t => state(t).alt), sun = curve(sunAlt), x = (now - a) / 86400 * W;
+  svg.innerHTML = `<clipPath id="up"><path d="M0 0H${W}V${H / 2}H0Z"/></clipPath><g fill="none" stroke="#f0f0f0" stroke-width="3" stroke-linejoin="round"><path d="${d}" opacity=".25"/><path d="${d}" clip-path="url(#up)"/></g><g fill="none" stroke="#f0f0f0" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 6"><path d="${sun}" opacity=".35"/><path d="${sun}" clip-path="url(#up)"/></g><path d="M0 ${H / 2}H${W}" stroke="#a8a8a8" opacity=".6"/><circle r="9" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="6" fill="none" stroke="#fff" stroke-width="2" cx="${x}" cy="${y(sunAlt(now))}"/><circle r="8.5" fill="#fff" stroke="#000" stroke-width="3" cx="${x}" cy="${y(state(now).alt)}"/>`;
+  $("key").innerHTML = [["Moon", rust.moon_events, 'fill="#fff"'], ["Sun", rust.sun_events, 'fill="none" stroke="#fff" stroke-width="2"']].map(([name, find, look]) =>
+    `<p><svg viewBox="-7 -7 14 14" aria-hidden="true"><circle r="6" ${look}/></svg><b>${name}</b><span class="f">${events(a, a + 86400, find).map(e => (e.rise ? "rises " : "sets ") + clock(e.t)).join(", ") || "no rise or set today"}</span></p>`).join("");
 }
 // A few fixed stars. The same starting number puts them in the same places every time.
 function drawStars() {
