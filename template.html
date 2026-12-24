@@ -255,8 +255,8 @@ function drawSpots() {
   // Landing sites are diamonds and everything else is a ring.
   $("zoom").setAttribute("transform", `scale(${view.scale}) translate(${-view.x} ${-view.y})`);
   // Up close the edges fade into the black, like looking through a scope. From afar there is no fade.
-  $("disc").style.setProperty("--fade", (16 * Math.min(1, (view.scale - 1) / .8)).toFixed(1) + "%");
-  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const at = seen(i); if (Math.max(Math.abs(at.x), Math.abs(at.y)) > (view.scale > 1 ? 84 : 100)) return ""; const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
+  $("disc").style.setProperty("--fade", (9 * Math.min(1, (view.scale - 1) / .8)).toFixed(1) + "%");
+  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const at = seen(i); if (Math.max(Math.abs(at.x), Math.abs(at.y)) > (view.scale > 1 ? 88 : 100)) return ""; const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
     return `<g transform="translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
   const tag = $("tag"); tag.hidden = spot === null;
   if (spot === null) return;
