@@ -17,22 +17,23 @@ p{margin:0}.f{color:var(--faint)}.s{font-size:14px}
 #hero{text-align:center}#here{font-weight:600;line-height:44px}[hidden]{display:none!important}
 /* Safari on iPhone and iPad only reports taps on things that look clickable. */
 @media(hover:none){body{cursor:pointer;-webkit-tap-highlight-color:transparent}}
-#globe{position:relative;width:min(74vw,320px);margin:16px auto 0;border-radius:50%;-webkit-tap-highlight-color:transparent}
-#globe.near{border-radius:0}
-#globe.near #disc,#globe.moving #disc{--soft:#0000,#0002 calc(var(--fade)*.25),#0008 calc(var(--fade)*.5),#000d calc(var(--fade)*.75),#000 var(--fade),#000 calc(100% - var(--fade)),#000d calc(100% - var(--fade)*.75),#0008 calc(100% - var(--fade)*.5),#0002 calc(100% - var(--fade)*.25),#0000;
+.globe{position:relative;margin:16px auto 0;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#globe{width:min(74vw,320px)}#ball{width:min(74vw,380px);max-width:100%;margin-top:24px}
+.globe.near{border-radius:0}
+.globe.near>svg,.globe.moving>svg{--soft:#0000,#0002 calc(var(--fade)*.25),#0008 calc(var(--fade)*.5),#000d calc(var(--fade)*.75),#000 var(--fade),#000 calc(100% - var(--fade)),#000d calc(100% - var(--fade)*.75),#0008 calc(100% - var(--fade)*.5),#0002 calc(100% - var(--fade)*.25),#0000;
 -webkit-mask-image:linear-gradient(90deg,var(--soft)),linear-gradient(var(--soft));-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,var(--soft)),linear-gradient(var(--soft));mask-composite:intersect}
-#globe:focus-visible{outline:3px solid #fff;outline-offset:6px}
-#disc{display:block;width:100%;overflow:visible}#hint{margin-top:10px}
-/* Places on the Moon stay hidden until the mouse is over it, or it has been tapped once. */
-#spots{opacity:0;transition:opacity .2s}#globe.open #spots{opacity:1}#globe.open{cursor:pointer}
-#spots g{fill:none;stroke:#fff;stroke-width:2;paint-order:stroke}#spots .edge{stroke:#000;stroke-width:4.5;stroke-opacity:.75}#spots .on{fill:#fff}
+.globe:focus-visible{outline:3px solid #fff;outline-offset:6px}
+.globe>svg{display:block;width:100%;overflow:visible}.hint{margin-top:10px}
+/* Places stay hidden until the mouse is over the Moon or planet, or it has been tapped once. */
+.spots{opacity:0;transition:opacity .2s}.globe.open .spots{opacity:1}.globe.open{cursor:pointer}
+.spots g{fill:none;stroke:#fff;stroke-width:2;paint-order:stroke}.spots .edge{stroke:#000;stroke-width:4.5;stroke-opacity:.75}.spots .on{fill:#fff}
 .wiki{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--moon);text-decoration:none}
 .wiki span{display:grid;place-items:center;width:30px;height:30px;border:1.5px solid #9a9a9a;border-radius:50%;font:600 16px/1 "Times New Roman",Times,serif;text-shadow:none}
 .wiki:hover span{background:#f0f0f0;color:#000}.wiki:focus-visible{outline:3px solid #fff;outline-offset:-2px}
-#tag:not([hidden]){display:flex;align-items:center;gap:4px}
+.tag:not([hidden]){display:flex;align-items:center;gap:4px}
 #pname .wiki{vertical-align:middle;margin-left:2px}
-#tag{position:absolute;z-index:1;width:max-content;max-width:min(300px,86vw);padding:4px 4px 4px 12px;border:1px solid #6b6b6b;border-radius:12px;background:#000000e6;font-weight:600;font-size:16px;line-height:1.25;cursor:default}
-#tag small{display:block;font-weight:400;font-size:14px;color:#c4c4c4}
+.tag{position:absolute;z-index:1;width:max-content;max-width:min(300px,86vw);padding:4px 4px 4px 12px;border:1px solid #6b6b6b;border-radius:12px;background:#000000e6;font-weight:600;font-size:16px;line-height:1.25;cursor:default}
+.tag small{display:block;font-weight:400;font-size:14px;color:#c4c4c4}
 select{font:600 17px/1 inherit;font-family:inherit;color:var(--moon);background:#222;border:0;border-radius:22px;height:44px;padding:0 16px;max-width:100%}
 select option{color:#000;background:#fff}
 select:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -52,9 +53,8 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 .rest{display:grid;gap:36px;align-content:center}
 #solar .hit{cursor:pointer;fill:transparent}#solar .hit:hover{fill:#ffffff1f}#solar text{pointer-events:none}
 #solar.zoom{transform:scale(5);opacity:0;transition:transform .4s ease-in,opacity .4s ease-in}
-#close.in img{animation:in .35s ease-out}@keyframes in{from{transform:scale(.35);opacity:0}}
-@media(prefers-reduced-motion:reduce){#solar.zoom{transition:none}#close.in img{animation:none}}
-#close img{display:block;width:min(74vw,380px);max-width:100%;height:auto;margin:8px auto 0}
+#close.in #ball{animation:in .35s ease-out}@keyframes in{from{transform:scale(.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){#solar.zoom{transition:none}#close.in #ball{animation:none}}
 .pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 0}
 .pick button{height:44px;padding:0 16px;border:0;border-radius:22px;background:#222;color:var(--moon);font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
 .pick button:hover{background:#333}.pick button:focus-visible,#close h1:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -68,9 +68,9 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 <p id="here" hidden>Your location</p><select id="city" aria-label="City"></select>
 <div id="tabs" role="tablist" aria-label="Picture"><button id="tab-moon" role="tab" aria-selected="true" aria-controls="view-moon">Moon</button><button id="tab-solar" role="tab" aria-selected="false" aria-controls="view-solar" tabindex="-1">Solar system</button></div>
 <div id="view-moon" role="tabpanel" aria-labelledby="tab-moon">
-<div id="globe" tabindex="0" role="group" aria-label="The Moon. Use the arrow keys to step through its places."><svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
-<g><g id="zoom"><circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g></g><g id="spots" aria-hidden="true"></g></svg><p id="tag" role="status" hidden></p></div>
-<h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p><p id="hint" class="f s"></p>
+<div id="globe" class="globe" tabindex="0" role="group" aria-label="The Moon. Use the arrow keys to step through its places."><svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
+<g><g id="zoom" class="zoom"><circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g></g><g id="spots" class="spots" aria-hidden="true"></g></svg><p id="tag" class="tag" role="status" hidden></p></div>
+<h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p><p id="hint" class="hint f s"></p>
 </div>
 <div id="view-solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
 <div id="map">
@@ -78,7 +78,7 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 <h1>Solar system</h1><p id="earth"></p>
 <p class="s" style="margin-top:20px">Pick a planet to see it up close.</p><div class="pick" id="names" style="margin-top:8px"></div>
 </div>
-<div id="close" hidden><img id="ball" alt="" width="480" height="480"><h1 id="pname" tabindex="-1"></h1><p id="pwhere"></p><p id="psee" class="f"></p>
+<div id="close" hidden><div id="ball" class="globe" tabindex="0" role="group"><svg viewBox="-100 -100 200 200" aria-hidden="true"><g class="zoom"><image id="ballpic" x="-100" y="-100" width="200" height="200"/></g><g class="spots"></g></svg><p class="tag" role="status" hidden></p></div><h1 id="pname" tabindex="-1"></h1><p id="pwhere"></p><p id="psee" class="f"></p><p id="phint" class="hint f s"></p>
 <div class="pick"><button id="back">All planets</button><button id="later">Next planet</button></div></div>
 </div>
 </section>
@@ -238,96 +238,113 @@ const SPOTS = [
   ["Apollo 15 landing site", "landing", 26.132, 3.633, "July 1971", "Apollo_15"],
   ["Apollo 16 landing site", "landing", -8.973, 15.501, "April 1972", "Apollo_16"],
   ["Apollo 17 landing site", "landing", 20.191, 30.772, "December 1972", "Apollo_17"]];
-let spots = [], spot = null, pinned = false;
-// What part of the disc is on show: how much bigger it is, and the point in the middle.
-let view = {scale: 1, x: 0, y: 0}, moving = 0;
-const seen = i => ({x: (spots[i].x - view.x) * view.scale, y: (spots[i].y - view.y) * view.scale});
 const wiki = (page, name) => `<a class="wiki" href="https://en.wikipedia.org/wiki/${page}" target="_blank" rel="noopener" aria-label="${name} on Wikipedia (opens a new tab)" title="${name} on Wikipedia"><span aria-hidden="true">W</span></a>`;
-// Where each place sits on the disc now, which turns as the Moon crosses the sky.
+// Where each place on the Moon sits on the disc now, which turns as the Moon crosses the sky.
 function placeSpots(north) {
   const rad = Math.PI / 180, turn = -north * rad;
-  spots = SPOTS.map(([, , lat, lon]) => { const x = Math.cos(lat * rad) * Math.sin(lon * rad) * 100, y = -Math.sin(lat * rad) * 100;
-    return {x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn)}; });
-  drawSpots();
+  moon.set(SPOTS.map(([, , lat, lon]) => { const x = Math.cos(lat * rad) * Math.sin(lon * rad) * 100, y = -Math.sin(lat * rad) * 100;
+    return {x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn)}; }));
 }
-function drawSpots() {
-  const k = 200 / ($("globe").clientWidth || 320); // One screen pixel in the drawing's units.
-  // Landing sites are diamonds and everything else is a ring.
-  $("zoom").setAttribute("transform", `scale(${view.scale}) translate(${-view.x} ${-view.y})`);
-  // Up close the edges fade into the black, like looking through a scope. From afar there is no fade.
-  $("disc").style.setProperty("--fade", (9 * Math.min(1, (view.scale - 1) / .8)).toFixed(1) + "%");
-  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const at = seen(i); if (Math.max(Math.abs(at.x), Math.abs(at.y)) > (view.scale > 1 ? 88 : 100)) return ""; const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
-    return `<g transform="translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
-  const tag = $("tag"); tag.hidden = spot === null;
-  if (spot === null) return;
-  const [name, kind, , , size, page] = SPOTS[spot], long = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles " : " km ");
-  const note = {landing: "People landed in " + size, sea: `Lava plain, ${long}wide`, crater: `Crater, ${long}wide`, range: `Mountains, ${long}long`}[kind];
-  tag.innerHTML = `<span>${name}<small>${note}</small></span>${wiki(page, name)}`;
-  // Beside the mark, on the side with more room, and never off the screen.
-  const globe = $("globe").getBoundingClientRect(), x = (seen(spot).x + 100) / k, y = (seen(spot).y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
-  tag.style.left = Math.max(8 - globe.left, Math.min(x - w / 2, document.documentElement.clientWidth - 8 - w - globe.left)) + "px";
-  tag.style.top = (y > h + 16 ? y - h - 13 : y + 13) + "px";
+function moonPlace(i) {
+  const [name, kind, , , size, page] = SPOTS[i], long = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles " : " km ");
+  return {name, page, note: {landing: "People landed in " + size, sea: `Lava plain, ${long}wide`, crater: `Crater, ${long}wide`, range: `Mountains, ${long}long`}[kind]};
 }
-// The place under the pointer: the nearest mark if one is close, or else the sea it is over.
-function spotAt(e, reach, seas = true) {
-  const globe = $("globe").getBoundingClientRect(), k = 200 / globe.width / view.scale, x = (e.clientX - globe.left - globe.width / 2) * k + view.x, y = (e.clientY - globe.top - globe.width / 2) * k + view.y;
+// The sea a point on the Moon is over.
+function seaAt(x, y, spots) {
   const depth = (x, y) => Math.sqrt(Math.max(0, 1e4 - x * x - y * y));
-  let best = null, least = reach * k;
-  spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < least) { least = d; best = i; } });
-  if (best !== null || !seas || x * x + y * y > 1e4) return best;
-  least = 1;
+  let best = null, least = 1;
   spots.forEach((s, i) => { if (SPOTS[i][1] !== "sea") return;
     const away = Math.acos(Math.min(1, (s.x * x + s.y * y + depth(s.x, s.y) * depth(x, y)) / 1e4)) * 1737.4, part = away / Math.min(SPOTS[i][4] * .42, 420);
     if (part < least) { least = part; best = i; } });
   return best;
 }
-function pickSpot(i) { if (i !== spot) { spot = i; drawSpots(); } }
-function openSpots(on) { $("globe").classList.toggle("open", on); if (on) sharpen(); else pin(null); }
-// The sharper picture is only fetched once someone starts exploring, to keep the page light.
+const MARKS = {landing: '<path d="M0-6L6 0L0 6L-6 0Z"/>', sea: '<circle r="5.5"/>', crater: '<circle r="4"/>'};
+let finger = false;
+addEventListener("pointerdown", e => { finger = e.pointerType !== "mouse"; }, true);
+// Makes a picture explorable, for the Moon and for the planets. Pointing at it or tapping it shows its
+// marks, and picking one moves in on it. `kind(i)` names a mark, `about(i)` gives its label, `under` finds
+// a large place from any point on it, and `opened` runs when the marks appear.
+// Points on the picture run from -100 to 100 both ways.
+function explorer(root, {kind, about, under = () => null, opened = () => {}}) {
+  const part = name => root.querySelector("." + name), FAR = {scale: 1, x: 0, y: 0};
+  // `view` is what part of the picture is on show: how much bigger it is, and the point in the middle.
+  let spots = [], spot = null, pinned = false, view = FAR, moving = 0;
+  const seen = i => ({x: (spots[i].x - view.x) * view.scale, y: (spots[i].y - view.y) * view.scale});
+  function draw() {
+    const k = 200 / (root.clientWidth || 320); // One screen pixel in the drawing's units.
+    part("zoom").setAttribute("transform", `scale(${view.scale}) translate(${-view.x} ${-view.y})`);
+    // Up close the edges fade into the black, like looking through a scope. From afar there is no fade.
+    root.firstElementChild.style.setProperty("--fade", (9 * Math.min(1, (view.scale - 1) / .8)).toFixed(1) + "%");
+    part("spots").innerHTML = spots.map((_, i) => { const at = seen(i); if (Math.max(Math.abs(at.x), Math.abs(at.y)) > (view.scale > 1 ? 88 : 100)) return ""; const mark = MARKS[kind(i)] || MARKS.crater;
+      return `<g transform="translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
+    const tag = part("tag"); tag.hidden = spot === null;
+    if (spot === null) return;
+    const {name, note, page} = about(spot);
+    tag.innerHTML = `<span>${name}<small>${note}</small></span>${wiki(page, name)}`;
+    // Beside the mark, on the side with more room, and never off the screen.
+    const box = root.getBoundingClientRect(), x = (seen(spot).x + 100) / k, y = (seen(spot).y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
+    tag.style.left = Math.max(8 - box.left, Math.min(x - w / 2, document.documentElement.clientWidth - 8 - w - box.left)) + "px";
+    tag.style.top = (y > h + 16 ? y - h - 13 : y + 13) + "px";
+  }
+  // The place under the pointer: the nearest mark if one is close, or else the large place it is over.
+  function spotAt(e, reach, large = true) {
+    const box = root.getBoundingClientRect(), k = 200 / box.width / view.scale, x = (e.clientX - box.left - box.width / 2) * k + view.x, y = (e.clientY - box.top - box.width / 2) * k + view.y;
+    let best = null, least = reach * k;
+    spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < least) { least = d; best = i; } });
+    return best !== null || !large || x * x + y * y > 1e4 ? best : under(x, y, spots);
+  }
+  function pick(i) { if (i !== spot) { spot = i; draw(); } }
+  function open(on) { root.classList.toggle("open", on); if (on) opened(); else pin(null); }
+  // Picks a place and moves in on it like a camera, or moves back out when `i` is null. Up close
+  // the picture fills a soft square frame, and near its edge the black sky beyond shows too.
+  function pin(i) {
+    pinned = i !== null; pick(i); root.classList.toggle("near", pinned);
+    const from = view, to = pinned ? {scale: 2.4, x: spots[i].x * .85, y: spots[i].y * .85} : FAR, start = performance.now();
+    const time = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 350, turn = ++moving;
+    if (from.scale === to.scale && from.x === to.x && from.y === to.y) return root.classList.remove("moving");
+    const step = now => { if (turn !== moving) return;
+      const t = Math.min(1, Math.max(0, (now - start) / time)), ease = t * t * (3 - 2 * t), mix = key => from[key] + (to[key] - from[key]) * ease;
+      view = {scale: mix("scale"), x: mix("x"), y: mix("y")}; draw(); if (t < 1) requestAnimationFrame(step); else root.classList.remove("moving"); };
+    root.classList.add("moving"); requestAnimationFrame(step);
+  }
+  root.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || pinned) return; const g = root.getBoundingClientRect(), r = g.width / 2;
+    if (spot !== null) { // Let the mouse travel from a mark to its label without losing it.
+      const t = part("tag").getBoundingClientRect(), y = g.top + (spots[spot].y + 100) * g.width / 200, x = g.left + (spots[spot].x + 100) * g.width / 200;
+      const inLabel = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top && e.clientY <= t.bottom;
+      const between = e.clientX >= t.left && e.clientX <= t.right && Math.abs(e.clientX - x) < 60 && e.clientY >= Math.min(t.top, y) && e.clientY <= Math.max(t.bottom, y);
+      if (inLabel || between && !spots.some((s, i) => i !== spot && Math.hypot(g.left + (s.x + 100) * g.width / 200 - e.clientX, g.top + (s.y + 100) * g.width / 200 - e.clientY) < 6)) return;
+    }
+    const over = Math.hypot(e.clientX - g.left - r, e.clientY - g.top - r) <= r; open(over); if (over) pick(spotAt(e, 16)); });
+  root.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pinned) open(false); });
+  // The first tap shows the marks. After that, a tap or click on a place moves in on it, and
+  // one anywhere else closes it. Another tap on nothing hides the marks.
+  addEventListener("click", e => {
+    if (!root.offsetParent || e.target.closest(".wiki")) return;
+    const inside = root.contains(e.target), shown = root.classList.contains("open");
+    if (inside && !shown) return open(true);
+    const found = inside ? spotAt(e, finger ? 26 : 16, !pinned) : null;
+    if (found !== null && !(pinned && found === spot)) pin(found);
+    else if (pinned) { pin(null); if (!inside && !finger) open(false); }
+    else if (shown && (finger || !inside)) open(false); });
+  root.addEventListener("keydown", e => { const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+    if (step) { e.preventDefault(); const next = spot === null ? (step > 0 ? 0 : spots.length - 1) : (spot + step + spots.length) % spots.length; open(true); if (pinned) pin(next); else pick(next); }
+    if (e.key === "Enter" && e.target === root && spot !== null) pin(spot);
+    if (e.key === "Escape" && root.classList.contains("open")) { e.stopPropagation(); open(false); } });
+  root.addEventListener("focusout", e => { if (!finger && !pinned && !root.contains(e.relatedTarget)) open(false); });
+  return {
+    set(places) { spots = places; draw(); },
+    // Puts new places on a new picture, seen from afar.
+    reset(places) { moving++; spots = places; spot = null; pinned = false; view = FAR; root.classList.remove("open", "near", "moving"); draw(); },
+    get zoomed() { return pinned; }};
+}
+// The sharper picture of the Moon is only fetched once someone starts exploring, to keep the page light.
 let sharp = false;
 function sharpen() {
   if (sharp) return; sharp = true;
   const picture = new Image(); picture.onload = () => document.querySelectorAll("#disc .ph").forEach(i => i.setAttribute("href", picture.src));
   picture.onerror = () => { sharp = false; }; picture.src = "moon-close.webp";
 }
-// Picks a place and moves in on it like a camera, or moves back out when `i` is null. Up close
-// the Moon fills a soft square frame, and near its edge the black sky beyond shows too.
-function pin(i) {
-  pinned = i !== null; pickSpot(i); $("globe").classList.toggle("near", pinned);
-  const from = view, to = pinned ? {scale: 2.4, x: spots[i].x * .85, y: spots[i].y * .85} : {scale: 1, x: 0, y: 0}, start = performance.now();
-  const time = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 350, turn = ++moving;
-  if (from.scale === to.scale && from.x === to.x && from.y === to.y) return;
-  const step = now => { if (turn !== moving) return;
-    const t = Math.min(1, Math.max(0, (now - start) / time)), ease = t * t * (3 - 2 * t), mix = key => from[key] + (to[key] - from[key]) * ease;
-    view = {scale: mix("scale"), x: mix("x"), y: mix("y")}; drawSpots(); if (t < 1) requestAnimationFrame(step); else $("globe").classList.remove("moving"); };
-  $("globe").classList.add("moving"); requestAnimationFrame(step);
-}
-$("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || pinned) return; const g = $("globe").getBoundingClientRect(), r = g.width / 2;
-  if (spot !== null) { // Let the mouse travel from a mark to its label without losing it.
-    const t = $("tag").getBoundingClientRect(), y = g.top + (spots[spot].y + 100) * g.width / 200, x = g.left + (spots[spot].x + 100) * g.width / 200;
-    const inLabel = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top && e.clientY <= t.bottom;
-    const between = e.clientX >= t.left && e.clientX <= t.right && Math.abs(e.clientX - x) < 60 && e.clientY >= Math.min(t.top, y) && e.clientY <= Math.max(t.bottom, y);
-    if (inLabel || between && !spots.some((s, i) => i !== spot && Math.hypot(g.left + (s.x + 100) * g.width / 200 - e.clientX, g.top + (s.y + 100) * g.width / 200 - e.clientY) < 6)) return;
-  }
-  const over = Math.hypot(e.clientX - g.left - r, e.clientY - g.top - r) <= r; openSpots(over); if (over) pickSpot(spotAt(e, 16)); });
-$("globe").addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pinned) openSpots(false); });
-// The first tap shows the marks. After that, a tap or click on a place moves in on it, and
-// one anywhere else closes it. Another tap on nothing hides the marks.
-let finger = false;
-addEventListener("pointerdown", e => { finger = e.pointerType !== "mouse"; }, true);
-addEventListener("click", e => {
-  if (e.target.closest(".wiki")) return;
-  const inside = $("globe").contains(e.target), open = $("globe").classList.contains("open");
-  if (inside && !open) return openSpots(true);
-  const found = inside ? spotAt(e, finger ? 26 : 16, !pinned) : null;
-  if (found !== null && !(pinned && found === spot)) pin(found);
-  else if (pinned) { pin(null); if (!inside && !finger) openSpots(false); }
-  else if (open && (finger || !inside)) openSpots(false); });
-$("globe").addEventListener("keydown", e => { const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
-  if (step) { e.preventDefault(); const next = spot === null ? (step > 0 ? 0 : SPOTS.length - 1) : (spot + step + SPOTS.length) % SPOTS.length; openSpots(true); if (pinned) pin(next); else pickSpot(next); }
-  if (e.key === "Enter" && e.target === $("globe") && spot !== null) pin(spot);
-  if (e.key === "Escape") openSpots(false); });
-$("globe").addEventListener("focusout", e => { if (!finger && !pinned && !$("globe").contains(e.relatedTarget)) openSpots(false); });
+const moon = explorer($("globe"), {kind: i => SPOTS[i][1], about: moonPlace, under: seaAt, opened: sharpen});
 $("hint").textContent = matchMedia("(hover:hover)").matches ? "Point at the Moon to explore it" : "Tap the Moon to explore it";
 
 // What each close-up says. Numbers are from NASA's planetary fact sheets.
@@ -351,6 +368,20 @@ const FACTS = [
     good:["Math found it first: its place was worked out before anyone spotted it in 1846.", `It has the fastest winds of any planet, over ${miles ? "1,200 miles" : "2,000 km"} an hour.`, "Since then it has gone around the Sun only once."]},
   {sym:"♇", see:"You need a big telescope", day:"6.4 Earth days", year:"248 years", km:2376, moons:"5",
     good:["An 11-year-old girl, Venetia Burney, came up with its name in 1930.", "It has a huge heart shape on it, made partly of frozen nitrogen.", "Its biggest moon, Charon, is about half as wide as Pluto itself."]}];
+// Two places on each planet: name, note, Wikipedia page, where it is on the picture, and how far it reaches.
+const long = (km, mi) => miles ? mi + " miles" : km + " km";
+const SIGHTS = [
+  [["Caloris Basin", `Crater, ${long("1,550", "960")} wide`, "Caloris_Planitia", 39.2, -50.3, 28], ["Rembrandt crater", `Crater, ${long("716", "445")} wide`, "Rembrandt_(crater)", -45, 54.5, 13]],
+  [["Maat Mons", "Tallest volcano, under the clouds", "Maat_Mons", 64.1, 8.2, 14], ["Aphrodite Terra", "Highland half as big as Africa, under the clouds", "Aphrodite_Terra", -57.1, 1.4, 20]],
+  [["Grand Canyon", `${long("446", "277")} long`, "Grand_Canyon", -28.8, -44, 12], ["Amazon rainforest", "The largest rainforest", "Amazon_rainforest", 26.6, 33.2, 18]],
+  [["Olympus Mons", `Volcano, ${long("22", "14")} tall`, "Olympus_Mons", -50.2, -43.3, 14], ["Valles Marineris", `Canyon, ${long("4,000", "2,500")} long`, "Valles_Marineris", 37.5, 21.9, 18]],
+  [["Great Red Spot", "Storm wider than the Earth", "Great_Red_Spot", 34, 28, 24], ["Cloud bands", "Dark belts and bright zones, blown by strong winds", "Atmosphere_of_Jupiter", -23.3, -19.8, 14]],
+  [["Rings of Saturn", "Mostly chunks of ice", "Rings_of_Saturn", -34, 9.7, 12], ["The hexagon", "Six-sided wind pattern at the north pole", "Saturn%27s_hexagon", 13.8, -35.8, 14]],
+  [["Dark storm", "Seen by the Hubble telescope in 2006", "Climate_of_Uranus#Uranus_Dark_Spot", 11.6, -28.4, 16], ["Rings of Uranus", "Thin, dark and hard to see", "Rings_of_Uranus", -13, -92.7, 12]],
+  [["Great Dark Spot", "Storm seen in 1989, gone by 1994", "Great_Dark_Spot", -24.5, 3.7, 24], ["The Scooter", "Fast white cloud seen in 1989", "Neptune", -10.1, 46, 14]],
+  [["The heart", "Icy plain called Tombaugh Regio", "Tombaugh_Regio", 8.2, -33.8, 40], ["The whale", "Dark region called Belton Regio", "Belton_Regio", -74.8, -2.4, 24]]];
+const sights = explorer($("ball"), {kind: () => "sea", about: i => { const [name, note, page] = SIGHTS[chosen][i]; return {name, note, page}; },
+  under: (x, y) => { const i = SIGHTS[chosen].findIndex(([, , , a, b, reach]) => Math.hypot(x - a, y - b) < reach); return i < 0 ? null : i; }});
 const planetState = (t, i) => { rust.planet_state(t, i, place.lat, place.lon, out); const v = new Float64Array(rust.memory.buffer, out, 6);
   return {alt:v[0], az:v[1], up:v[2] > 0, earth:v[3], sun:v[4], lit:v[5]}; };
 let chosen = null;
@@ -380,7 +411,10 @@ function choose(i, focus = true) {
     $("solar").classList.remove("zoom");
     layout();
     if (i === null) { drawSolar(Date.now() / 1000); if (focus && old !== null) $("names").children[old].focus(); return; }
-    $("ball").src = `planets/${PLANETS[i][0].toLowerCase()}.webp`;
+    $("ballpic").setAttribute("href", `planets/${PLANETS[i][0].toLowerCase()}.webp`);
+    $("ball").setAttribute("aria-label", PLANETS[i][0] + ". Use the arrow keys to step through its places.");
+    $("phint").textContent = `${matchMedia("(hover:hover)").matches ? "Point at" : "Tap"} ${PLANETS[i][0]} to explore it`;
+    sights.reset(SIGHTS[i].map(([, , , x, y]) => ({x, y})));
     $("good").innerHTML = FACTS[i].good.map(g => `<li>${g}</li>`).join("");
     $("later").textContent = "Next: " + PLANETS[(i + 1) % 9][0];
     $("close").classList.remove("in"); void $("close").offsetWidth; $("close").classList.add("in");
@@ -404,9 +438,10 @@ $("names").innerHTML = PLANETS.map(([name], i) => `<button data-planet="${i}">${
 for (const id of ["names", "solar"]) $(id).addEventListener("click", e => { const i = e.target.dataset.planet; if (i && rust) choose(+i); });
 $("back").addEventListener("click", () => choose(null));
 // A tap or click anywhere off the planet zooms back out, except on a button or link, or when selecting text.
+// With one of its places open, that tap closes the place first.
 // It listens first, so the tap that opens a planet doesn't also close it.
 addEventListener("click", e => {
-  if (chosen === null || $("view-solar").hidden || e.target.closest("a,button,select") || String(getSelection())) return;
+  if (chosen === null || $("view-solar").hidden || sights.zoomed || e.target.closest("a,button,select") || String(getSelection())) return;
   const ball = $("ball").getBoundingClientRect();
   if (Math.hypot(e.clientX - ball.left - ball.width / 2, e.clientY - ball.top - ball.height / 2) > ball.width / 2) choose(null); }, true);
 $("later").addEventListener("click", () => choose((chosen + 1) % 9, false));
