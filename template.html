@@ -15,6 +15,8 @@ h1{font-size:clamp(32px,6vw,44px);line-height:1.05;margin:20px 0 8px;font-weight
 h2{font-size:20px;margin:0 0 10px;font-weight:600}
 p{margin:0}.f{color:var(--faint)}.s{font-size:14px}
 #hero{text-align:center}#here{font-weight:600;line-height:44px}[hidden]{display:none!important}
+/* Safari on iPhone and iPad only reports taps on things that look clickable. */
+@media(hover:none){body{cursor:pointer;-webkit-tap-highlight-color:transparent}}
 #globe{position:relative;width:min(74vw,320px);margin:16px auto 0;border-radius:50%;-webkit-tap-highlight-color:transparent}
 #globe:focus-visible{outline:3px solid #fff;outline-offset:6px}
 #disc{display:block;width:100%;overflow:visible}#hint{margin-top:10px}
@@ -64,7 +66,7 @@ li{display:flex;align-items:center;gap:14px;padding:8px 0}li svg{width:30px;flex
 <div id="tabs" role="tablist" aria-label="Picture"><button id="tab-moon" role="tab" aria-selected="true" aria-controls="view-moon">Moon</button><button id="tab-solar" role="tab" aria-selected="false" aria-controls="view-solar" tabindex="-1">Solar system</button></div>
 <div id="view-moon" role="tabpanel" aria-labelledby="tab-moon">
 <div id="globe" tabindex="0" role="group" aria-label="The Moon. Use the arrow keys to step through its places."><svg id="disc" viewBox="-100 -100 200 200" role="img"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="round"><circle r="100"/></clipPath><mask id="lit" maskUnits="userSpaceOnUse" x="-110" y="-110" width="220" height="220"><path id="litpath" fill="#fff" filter="url(#soft)"/></mask></defs>
-<circle r="100"/><g clip-path="url(#round)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g><g id="spots" aria-hidden="true"></g></svg><p id="tag" role="status" hidden></p></div>
+<circle r="100"/><g clip-path="url(#round)"><g id="zoom"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200" opacity=".13"/><g mask="url(#lit)"><image class="ph" href="moon.webp" x="-100" y="-100" width="200" height="200"/></g></g></g><g id="spots" aria-hidden="true"></g></svg><p id="tag" role="status" hidden></p></div>
 <h1 id="name">Finding the Moon</h1><p id="pct"></p><p id="where" class="f"></p><p id="hint" class="f s"></p>
 </div>
 <div id="view-solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
@@ -233,7 +235,10 @@ const SPOTS = [
   ["Apollo 15 landing site", "landing", 26.132, 3.633, "July 1971", "Apollo_15"],
   ["Apollo 16 landing site", "landing", -8.973, 15.501, "April 1972", "Apollo_16"],
   ["Apollo 17 landing site", "landing", 20.191, 30.772, "December 1972", "Apollo_17"]];
-let spots = [], spot = null;
+let spots = [], spot = null, pinned = false;
+// What part of the disc is on show: how much bigger it is, and the point in the middle.
+let view = {scale: 1, x: 0, y: 0}, moving = 0;
+const seen = i => ({x: (spots[i].x - view.x) * view.scale, y: (spots[i].y - view.y) * view.scale});
 const wiki = (page, name) => `<a class="wiki" href="https://en.wikipedia.org/wiki/${page}" target="_blank" rel="noopener" aria-label="${name} on Wikipedia (opens a new tab)" title="${name} on Wikipedia"><span aria-hidden="true">W</span></a>`;
 // Where each place sits on the disc now, which turns as the Moon crosses the sky.
 function placeSpots(north) {
@@ -245,25 +250,26 @@ function placeSpots(north) {
 function drawSpots() {
   const k = 200 / ($("globe").clientWidth || 320); // One screen pixel in the drawing's units.
   // Landing sites are diamonds and everything else is a ring.
-  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
-    return `<g transform="translate(${spots[i].x.toFixed(2)} ${spots[i].y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
+  $("zoom").setAttribute("transform", `scale(${view.scale}) translate(${-view.x} ${-view.y})`);
+  $("spots").innerHTML = SPOTS.map(([, kind], i) => { const at = seen(i); if (Math.hypot(at.x, at.y) > 100) return ""; const mark = kind === "landing" ? '<path d="M0-6L6 0L0 6L-6 0Z"/>' : `<circle r="${kind === "sea" ? 5.5 : 4}"/>`;
+    return `<g transform="translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) scale(${k})"><g class="edge">${mark}</g><g${i === spot ? ' class="on"' : ""}>${mark}</g></g>`; }).join("");
   const tag = $("tag"); tag.hidden = spot === null;
   if (spot === null) return;
   const [name, kind, , , size, page] = SPOTS[spot], long = Math.round(size / (miles ? 1.609344 : 1)).toLocaleString() + (miles ? " miles " : " km ");
   const note = {landing: "People landed in " + size, sea: `Lava plain, ${long}wide`, crater: `Crater, ${long}wide`, range: `Mountains, ${long}long`}[kind];
   tag.innerHTML = `<span>${name}<small>${note}</small></span>${wiki(page, name)}`;
   // Beside the mark, on the side with more room, and never off the screen.
-  const globe = $("globe").getBoundingClientRect(), x = (spots[spot].x + 100) / k, y = (spots[spot].y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
+  const globe = $("globe").getBoundingClientRect(), x = (seen(spot).x + 100) / k, y = (seen(spot).y + 100) / k, w = tag.offsetWidth, h = tag.offsetHeight;
   tag.style.left = Math.max(8 - globe.left, Math.min(x - w / 2, document.documentElement.clientWidth - 8 - w - globe.left)) + "px";
   tag.style.top = (y > h + 16 ? y - h - 13 : y + 13) + "px";
 }
 // The place under the pointer: the nearest mark if one is close, or else the sea it is over.
-function spotAt(e, reach) {
-  const globe = $("globe").getBoundingClientRect(), k = 200 / globe.width, x = (e.clientX - globe.left) * k - 100, y = (e.clientY - globe.top) * k - 100;
+function spotAt(e, reach, seas = true) {
+  const globe = $("globe").getBoundingClientRect(), k = 200 / globe.width / view.scale, x = (e.clientX - globe.left - globe.width / 2) * k + view.x, y = (e.clientY - globe.top - globe.width / 2) * k + view.y;
   const depth = (x, y) => Math.sqrt(Math.max(0, 1e4 - x * x - y * y));
   let best = null, least = reach * k;
   spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < least) { least = d; best = i; } });
-  if (best !== null || x * x + y * y > 1e4) return best;
+  if (best !== null || !seas || x * x + y * y > 1e4) return best;
   least = 1;
   spots.forEach((s, i) => { if (SPOTS[i][1] !== "sea") return;
     const away = Math.acos(Math.min(1, (s.x * x + s.y * y + depth(s.x, s.y) * depth(x, y)) / 1e4)) * 1737.4, part = away / Math.min(SPOTS[i][4] * .42, 420);
@@ -271,8 +277,19 @@ function spotAt(e, reach) {
   return best;
 }
 function pickSpot(i) { if (i !== spot) { spot = i; drawSpots(); } }
-function openSpots(on) { $("globe").classList.toggle("open", on); if (!on) pickSpot(null); }
-$("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const g = $("globe").getBoundingClientRect(), r = g.width / 2;
+function openSpots(on) { $("globe").classList.toggle("open", on); if (!on) { pin(null); } }
+// Picks a place and moves in on it a little, without going past the Moon's edge, or moves back out when `i` is null.
+function pin(i) {
+  pinned = i !== null; pickSpot(i);
+  const from = view, far = pinned ? Math.min(1, 50 / Math.hypot(spots[i].x, spots[i].y)) : 0, to = pinned ? {scale: 2, x: spots[i].x * far, y: spots[i].y * far} : {scale: 1, x: 0, y: 0}, start = performance.now();
+  const time = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 350, turn = ++moving;
+  if (from.scale === to.scale && from.x === to.x && from.y === to.y) return;
+  const step = now => { if (turn !== moving) return;
+    const t = Math.min(1, Math.max(0, (now - start) / time)), ease = t * t * (3 - 2 * t), mix = key => from[key] + (to[key] - from[key]) * ease;
+    view = {scale: mix("scale"), x: mix("x"), y: mix("y")}; drawSpots(); if (t < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+$("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || pinned) return; const g = $("globe").getBoundingClientRect(), r = g.width / 2;
   if (spot !== null) { // Let the mouse travel from a mark to its label without losing it.
     const t = $("tag").getBoundingClientRect(), y = g.top + (spots[spot].y + 100) * g.width / 200, x = g.left + (spots[spot].x + 100) * g.width / 200;
     const inLabel = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top && e.clientY <= t.bottom;
@@ -280,19 +297,24 @@ $("globe").addEventListener("pointermove", e => { if (e.pointerType !== "mouse")
     if (inLabel || between && !spots.some((s, i) => i !== spot && Math.hypot(g.left + (s.x + 100) * g.width / 200 - e.clientX, g.top + (s.y + 100) * g.width / 200 - e.clientY) < 6)) return;
   }
   const over = Math.hypot(e.clientX - g.left - r, e.clientY - g.top - r) <= r; openSpots(over); if (over) pickSpot(spotAt(e, 16)); });
-$("globe").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") openSpots(false); });
-// The first tap shows the marks. After that, a tap names a place, and a tap on nothing hides them.
+$("globe").addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pinned) openSpots(false); });
+// The first tap shows the marks. After that, a tap or click on a place moves in on it, and
+// one anywhere else closes it. Another tap on nothing hides the marks.
 let finger = false;
 addEventListener("pointerdown", e => { finger = e.pointerType !== "mouse"; }, true);
-addEventListener("click", e => { if (!finger) return; const open = $("globe").classList.contains("open");
-  if (!$("globe").contains(e.target)) { if (open) openSpots(false); return; }
+addEventListener("click", e => {
   if (e.target.closest(".wiki")) return;
-  if (!open) return openSpots(true);
-  const found = spotAt(e, 26); if (found === null || found === spot) { if (spot === null) openSpots(false); else pickSpot(null); } else pickSpot(found); });
+  const inside = $("globe").contains(e.target), open = $("globe").classList.contains("open");
+  if (inside && !open) return openSpots(true);
+  const found = inside ? spotAt(e, finger ? 26 : 16, !pinned) : null;
+  if (found !== null && !(pinned && found === spot)) pin(found);
+  else if (pinned) { pin(null); if (!inside && !finger) openSpots(false); }
+  else if (open && (finger || !inside)) openSpots(false); });
 $("globe").addEventListener("keydown", e => { const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
-  if (step) { e.preventDefault(); openSpots(true); pickSpot(spot === null ? (step > 0 ? 0 : SPOTS.length - 1) : (spot + step + SPOTS.length) % SPOTS.length); }
+  if (step) { e.preventDefault(); const next = spot === null ? (step > 0 ? 0 : SPOTS.length - 1) : (spot + step + SPOTS.length) % SPOTS.length; openSpots(true); if (pinned) pin(next); else pickSpot(next); }
+  if (e.key === "Enter" && e.target === $("globe") && spot !== null) pin(spot);
   if (e.key === "Escape") openSpots(false); });
-$("globe").addEventListener("focusout", e => { if (!finger && !$("globe").contains(e.relatedTarget)) openSpots(false); });
+$("globe").addEventListener("focusout", e => { if (!finger && !pinned && !$("globe").contains(e.relatedTarget)) openSpots(false); });
 $("hint").textContent = matchMedia("(hover:hover)").matches ? "Point at the Moon to explore it" : "Tap the Moon to explore it";
 
 // What each close-up says. Numbers are from NASA's planetary fact sheets.
@@ -368,6 +390,12 @@ function layout() {
 $("names").innerHTML = PLANETS.map(([name], i) => `<button data-planet="${i}">${name}</button>`).join("");
 for (const id of ["names", "solar"]) $(id).addEventListener("click", e => { const i = e.target.dataset.planet; if (i && rust) choose(+i); });
 $("back").addEventListener("click", () => choose(null));
+// A tap or click anywhere off the planet zooms back out, except on a button or link, or when selecting text.
+// It listens first, so the tap that opens a planet doesn't also close it.
+addEventListener("click", e => {
+  if (chosen === null || $("view-solar").hidden || e.target.closest("a,button,select") || String(getSelection())) return;
+  const ball = $("ball").getBoundingClientRect();
+  if (Math.hypot(e.clientX - ball.left - ball.width / 2, e.clientY - ball.top - ball.height / 2) > ball.width / 2) choose(null); }, true);
 $("later").addEventListener("click", () => choose((chosen + 1) % 9, false));
 addEventListener("keydown", e => { if (e.key === "Escape" && chosen !== null) choose(null); });
 
